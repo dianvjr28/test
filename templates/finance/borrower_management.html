@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% load humanize%}
+{% block title %}Borrower Details{% endblock %}
+{% block nav_finance %}active{% endblock %}
+{% block nav_finance_group %}open{% endblock %}
+{% block nav_borrowers %}active{% endblock %}
+{% block breadcrumb_current %}Borrower Details{% endblock %}
+
+{% block extra_style %}
+<style>
+  .borrower-cards-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 18px;
+    width: 100%;
+  }
+
+  .borrower-board {
+    width: 100%;
+    overflow-x: visible;
+  }
+
+  .borrower-search-form {
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .borrower-search-form .search-wrap {
+    width: min(100%, 300px);
+  }
+
+  .borrower-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    flex: 0 0 calc((100% - 36px) / 3);
+    max-width: calc((100% - 36px) / 3);
+    min-height: auto;
+    box-shadow: 0 10px 24px rgba(26, 26, 24, 0.04);
+  }
+
+  .borrower-card__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .borrower-profile {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .borrower-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .borrower-name {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .borrower-sub {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.35;
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .borrower-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .borrower-field {
+    min-height: 60px;
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    min-width: 0;
+  }
+
+  .borrower-field__label {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .borrower-field__value {
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .risk-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .risk-score {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .risk-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: #E8EDF3;
+    overflow: hidden;
+  }
+
+  .risk-bar__fill {
+    height: 100%;
+    border-radius: inherit;
+  }
+
+  .risk-bar__fill--low,
+  .risk-bar__fill--approved {
+    background: var(--success);
+  }
+
+  .risk-bar__fill--medium,
+  .risk-bar__fill--pending {
+    background: var(--warning);
+  }
+
+  .risk-bar__fill--high,
+  .risk-bar__fill--rejected,
+  .risk-bar__fill--overdue {
+    background: var(--danger);
+  }
+
+  @media (max-width: 1180px) {
+    .borrower-card {
+      flex-basis: calc((100% - 18px) / 2);
+      max-width: calc((100% - 18px) / 2);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .borrower-fields {
+      grid-template-columns: 1fr;
+    }
+
+    .borrower-card {
+      flex-basis: 100%;
+      max-width: 100%;
+    }
+
+    .borrower-search-form {
+      align-items: stretch;
+    }
+
+    .borrower-search-form .search-wrap {
+      width: 100%;
+    }
+  }
+
+  #borrowerGrid.borrower-cards-layout {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+    align-items: start !important;
+    width: 100% !important;
+  }
+
+  #borrowerGrid > .borrower-card {
+    flex: none !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Borrower Management</h1>
+    <p class="page-subtitle">Monitor borrower profiles, active loans, and repayment risk.</p>
+  </div>
+</div>
+
+<div class="stats-grid stats-grid-3">
+  <div class="stat-card">
+    <div class="stat-label">Borrowers</div>
+    <div class="stat-value" style="color:var(--accent)">{{ total_borrowers }}</div>
+    <div class="stat-note">customer profiles</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Loans</div>
+    <div class="stat-value" style="color:var(--success)">{{ active_loans_total }}</div>
+    <div class="stat-note">loan financing cards</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">High Risk</div>
+    <div class="stat-value" style="color:var(--danger)">{{ high_risk_count }}</div>
+    <div class="stat-note">collection watchlist</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form class="borrower-search-form" onsubmit="return false;">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+          <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input id="borrowerSearch" type="text" placeholder="Search borrower...">
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="borrower-board">
+  <div class="borrower-cards-layout" id="borrowerGrid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start;width:100%;">
+    {% for b in borrowers %}
+    <div class="borrower-card" data-search="{{ b.applicant_name }} {{ b.loan_id }} {{ b.occupation }} {{ b.phone }} {{ b.address }} {{ b.risk_level }} {{ b.customer_nik }} {{ b.borrower_category }}">
+      <div class="borrower-card__top">
+        <div class="borrower-profile">
+          <div class="borrower-avatar {{ b.avatar_color }}">{{ b.initials }}</div>
+          <div style="min-width:0">
+            <div class="borrower-name">{{ b.applicant_name }}</div>
+            <div class="borrower-sub">{{ b.loan_id }} / NIK: {{ b.customer_nik }}</div>
+          </div>
+        </div>
+        <span class="badge {% if b.risk_level == 'High' %}badge-rejected{% elif b.risk_level == 'Medium' %}badge-pending{% else %}badge-approved{% endif %}">
+          {{ b.risk_level }}
+        </span>
+      </div>
+
+      <div class="borrower-fields">
+        <div class="borrower-field">
+          <div class="borrower-field__label">Category</div>
+          <div class="borrower-field__value">{{ b.borrower_category }}</div>
+        </div>
+        <div class="borrower-field">
+          <div class="borrower-field__label">Contact</div>
+          <div class="borrower-field__value">{{ b.phone }}</div>
+        </div>
+        <div class="borrower-field">
+          <div class="borrower-field__label">Active Loans</div>
+          <div class="borrower-field__value">{{ b.active_loans }}</div>
+        </div>
+        <div class="borrower-field">
+          <div class="borrower-field__label">Loan Amount</div>
+          <div class="borrower-field__value">Rp {{ b.loan_amount|floatformat:0|intcomma }}</div>
+        </div>
+        <div class="borrower-field">
+          <div class="borrower-field__label">Employment</div>
+          <div class="borrower-field__value">{{ b.length_of_employment }} months</div>
+        </div>
+        <div class="borrower-field">
+          <div class="borrower-field__label">On-Time Payer</div>
+          <div class="borrower-field__value">
+            {% if b.is_on_time_payer %}
+              <span style="color: var(--success); font-weight: 700;">✓ Yes</span>
+            {% else %}
+              <span style="color: var(--text-muted);">—</span>
+            {% endif %}
+          </div>
+        </div>
+        {% if b.salary_slip %}
+        <div class="borrower-field">
+          <div class="borrower-field__label">Salary Slip</div>
+          <div class="borrower-field__value">
+            <span style="color: var(--success);">✓ Uploaded</span>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div>
+        <div class="risk-summary">
+          <span class="risk-score">Risk score {{ b.risk_score }}/100</span>
+          <span class="badge {% if b.risk_level == 'High' %}badge-rejected{% elif b.risk_level == 'Medium' %}badge-pending{% else %}badge-approved{% endif %}">
+            {{ b.risk_level }}
+          </span>
+        </div>
+        <div class="risk-bar">
+          <div class="risk-bar__fill risk-bar__fill--{{ b.risk_level_class }}" style="width:{{ b.risk_score }}%"></div>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div style="width:100%">
+      <div class="empty-state">
+        <div class="empty-title">No borrowers found</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const borrowerSearch = document.getElementById('borrowerSearch');
+if (borrowerSearch) {
+  borrowerSearch.addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#borrowerGrid .borrower-card[data-search]').forEach(card => {
+      card.style.display = card.dataset.search.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+}
+</script>
+{% endblock %}

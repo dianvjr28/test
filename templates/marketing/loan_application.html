@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Loan Application{% endblock %}
+{% block nav_marketing %}active{% endblock %}
+{% block nav_marketing_group %}open{% endblock %}
+{% block nav_loan_app %}active{% endblock %}
+{% block breadcrumb_current %}Loan Application{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div><h1 class="page-title">New Loan Application</h1><p class="page-subtitle">Submit a loan application for a registered customer</p></div>
+</div>
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px">
+  <div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Application Details</span></div>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="card-body" style="display:flex;flex-direction:column;gap:16px">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Customer <span class="required">*</span></label>
+              <input
+                type="text"
+                id="customer-search"
+                class="form-control"
+                placeholder="Search customer by name or NIK..."
+                autocomplete="off"
+              >
+
+              <div id="customer-search-results" class="search-results"></div>
+
+              {{ form.customer }}
+              <style>
+#id_customer {
+    display: none;
+}
+
+.search-results {
+    margin-top: 8px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    display: none;
+    background: white;
+    position: relative;
+    z-index: 20;
+}
+
+.search-result-item {
+    padding: 10px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #eee;
+}
+
+.search-result-item:hover {
+    background: #f3f6ff;
+}
+
+.search-result-title {
+    font-weight: 600;
+}
+
+.search-result-meta {
+    font-size: 13px;
+    color: #777;
+}
+</style>
+              {% if form.customer.errors %}<div style="color:var(--danger);font-size:12px">{{ form.customer.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+              <label class="form-label">Loan Type</label>
+              {{ form.loan_type }}
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Loan Amount (Rp) <span class="required">*</span></label>
+              {{ form.loan_amount }}
+              {% if form.loan_amount.errors %}<div style="color:var(--danger);font-size:12px">{{ form.loan_amount.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tenor (months) <span class="required">*</span></label>
+              {{ form.tenor }}
+              {% if form.tenor.errors %}<div style="color:var(--danger);font-size:12px">{{ form.tenor.errors|join:", " }}</div>{% endif %}
+            </div>
+          </div>
+
+          <!-- Auto-calculated interest / installment preview based on tenor -->
+          <div id="tenor-preview" style="display:none;padding:14px 16px;background:var(--accent-light);border:1px solid var(--accent-border);border-radius:var(--radius-md)">
+            <div style="font-size:12px;color:var(--accent);font-weight:500;margin-bottom:8px">Auto-calculated using fixed 10% upfront interest</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:13px">
+              <div><div style="color:var(--text-muted);font-size:11px">Interest Rate</div><div id="preview-rate" style="font-weight:600">—</div></div>
+              <div><div style="color:var(--text-muted);font-size:11px">Upfront Interest Deduction</div><div id="preview-interest" style="font-weight:600">—</div></div>
+              <div><div style="color:var(--text-muted);font-size:11px">Amount Disbursed</div><div id="preview-disbursed" style="font-weight:600">—</div></div>
+              <div><div style="color:var(--text-muted);font-size:11px">Monthly Installment</div><div id="preview-installment" style="font-weight:600">—</div></div>
+            </div>
+          </div>
+
+          <!-- Documents -->
+          <hr class="divider">
+          <div style="font-size:13px;font-weight:500">Supporting Documents</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">KTP / ID Card</label>
+              <input type="file" name="doc_KTP" class="form-input" accept="image/*,.pdf">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Business Photo</label>
+              <input type="file" name="doc_business_photo" class="form-input" accept="image/*">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Employee ID / Supporting Docs</label>
+            <input type="file" name="doc_employee_id" class="form-input" accept="image/*,.pdf">
+          </div>
+
+          <!-- Survey -->
+          <hr class="divider">
+          <div style="display:flex;align-items:center;gap:10px">
+            <input type="checkbox" id="survey_toggle" name="survey_included" value="1" onchange="toggleSurvey(this)">
+            <label for="survey_toggle" style="font-size:13px;font-weight:500;cursor:pointer">Include Field Survey Results</label>
+          </div>
+          <div id="survey-section" style="display:none;flex-direction:column;gap:14px">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Estimated Monthly Income (Rp)</label>
+                <input type="number" name="income_estimation" class="form-input" placeholder="e.g. 5000000">
+              </div>
+              <div class="form-group" style="justify-content:center">
+                <label class="form-label">Address Verified</label>
+                <input type="checkbox" name="address_verified" value="1" style="margin-top:10px;width:18px;height:18px">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Business Condition</label>
+              <textarea name="business_condition" class="form-textarea" placeholder="Describe business condition observed"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Additional Notes</label>
+              <textarea name="survey_notes" class="form-textarea" placeholder="Any extra observations"></textarea>
+            </div>
+          </div>
+
+          <div style="margin-top:8px">
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+              Submit Application for Review
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Guidelines</span></div>
+      <div class="card-body" style="font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:10px;line-height:1.6">
+        <div>✓ Customer must be registered first in Customer Management</div>
+        <div>✓ Upload KTP is required for all applications</div>
+        <div>✓ Business photo required for UMKM customers</div>
+        <div>✓ Include survey results to speed up analyst review</div>
+        <div>✓ Application status will be set to <strong>Pending Review</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+{{ customer_lookup|json_script:"customer-lookup" }}
+<script>
+const FIXED_INTEREST_RATE = 10;
+
+function fmtRp(n) {
+  return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+}
+
+function updateTenorPreview() {
+  const tenorEl  = document.getElementById('id_tenor');
+  const amountEl = document.getElementById('id_loan_amount');
+  const preview  = document.getElementById('tenor-preview');
+  if (!tenorEl || !amountEl || !preview) return;
+
+  const tenor  = parseInt(tenorEl.value || 0, 10);
+  const amount = parseFloat(amountEl.value || 0);
+
+  if (!tenor || !amount) {
+    preview.style.display = 'none';
+    return;
+  }
+
+  const rate = FIXED_INTEREST_RATE;
+  const upfrontInterest = amount * (rate / 100);
+  const disbursedAmount = amount - upfrontInterest;
+  const installment = amount / tenor;
+
+  document.getElementById('preview-rate').textContent        = rate + '%';
+  document.getElementById('preview-interest').textContent    = fmtRp(upfrontInterest);
+  document.getElementById('preview-disbursed').textContent   = fmtRp(disbursedAmount);
+  document.getElementById('preview-installment').textContent = fmtRp(installment) + ' / mo';
+  preview.style.display = 'block';
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const customerSelect = document.getElementById('id_customer');
+    const searchInput = document.getElementById('customer-search');
+    const resultsBox = document.getElementById('customer-search-results');
+
+    const lookupEl = document.getElementById('customer-lookup');
+    const customerLookup = lookupEl ? JSON.parse(lookupEl.textContent) : {};
+
+    const customers = Object.entries(customerLookup).map(([id, data]) => ({
+        id: id,
+        name: data.name || '',
+        nik: data.nik || '',
+        phone: data.phone || '',
+        address: data.address || '',
+        searchText: [
+            data.name,
+            data.nik,
+            data.phone,
+            data.address
+        ].join(' ').toLowerCase()
+    }));
+
+    function clearCustomer() {
+        if (customerSelect) {
+            customerSelect.value = '';
+            customerSelect.dispatchEvent(new Event('change'));
+        }
+    }
+
+    function selectCustomer(customer) {
+        if (!customer) return;
+
+        if (customerSelect) {
+            customerSelect.value = customer.id;
+            customerSelect.dispatchEvent(new Event('change'));
+        }
+
+        if (searchInput) {
+            searchInput.value = `${customer.name} - NIK: ${customer.nik}`;
+        }
+
+        if (resultsBox) {
+            resultsBox.style.display = 'none';
+            resultsBox.innerHTML = '';
+        }
+        updateTenorPreview();
+    }
+
+    function renderResults(query) {
+        if (!resultsBox) return;
+
+        const q = query.trim().toLowerCase();
+
+        if (!q) {
+            resultsBox.style.display = 'none';
+            resultsBox.innerHTML = '';
+            clearCustomer();
+            return;
+        }
+
+        const matches = customers
+            .filter(customer => customer.searchText.includes(q))
+            .slice(0, 10);
+
+        if (!matches.length) {
+            resultsBox.innerHTML = `
+                <div class="search-result-item">
+                    <div class="search-result-title">No customer found</div>
+                    <div class="search-result-meta">Try customer name or NIK.</div>
+                </div>
+            `;
+            resultsBox.style.display = 'block';
+            clearCustomer();
+            return;
+        }
+
+        resultsBox.innerHTML = matches.map(customer => `
+            <div class="search-result-item" data-id="${customer.id}">
+                <div class="search-result-title">${customer.name}</div>
+                <div class="search-result-meta">
+                    NIK: ${customer.nik}
+                    ${customer.phone ? ' · Phone: ' + customer.phone : ''}
+                </div>
+            </div>
+        `).join('');
+
+        resultsBox.style.display = 'block';
+
+        resultsBox.querySelectorAll('.search-result-item[data-id]').forEach(el => {
+            el.addEventListener('click', function () {
+                const selected = customers.find(customer => customer.id === this.dataset.id);
+                selectCustomer(selected);
+            });
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            renderResults(this.value);
+        });
+
+        searchInput.addEventListener('focus', function () {
+            renderResults(this.value);
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (
+            resultsBox &&
+            searchInput &&
+            !resultsBox.contains(e.target) &&
+            e.target !== searchInput
+        ) {
+            resultsBox.style.display = 'none';
+        }
+    });
+    // Loan preview listeners
+    const amountInput = document.getElementById('id_loan_amount');
+    const tenorInput = document.getElementById('id_tenor');
+
+    if (amountInput) {
+        amountInput.addEventListener('input', updateTenorPreview);
+    }
+
+    if (tenorInput) {
+        tenorInput.addEventListener('change', updateTenorPreview);
+    }
+
+    // Show preview immediately if values already exist
+    updateTenorPreview();
+});
+
+function toggleSurvey(cb) {
+  document.getElementById('survey-section').style.display = cb.checked ? 'flex' : 'none';
+}
+{% if messages %}{% for m in messages %}showToast("{{ m }}","{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");{% endfor %}{% endif %}
+</script>
+{% endblock %}

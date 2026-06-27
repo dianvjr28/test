@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Repayment Monitoring{% endblock %}
+{% block nav_finance %}active{% endblock %}
+{% block nav_finance_group %}open{% endblock %}
+{% block nav_repayment_mon %}active{% endblock %}
+{% block breadcrumb_current %}Repayment Monitoring{% endblock %}
+
+{% block extra_style %}
+<style>
+  .repayment-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .repayment-stats .stat-value {
+    overflow-wrap: anywhere;
+  }
+  .progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: #e9eef4;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent), var(--success));
+  }
+  .progress-meta {
+    margin-top: 5px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  @media (max-width: 1200px) {
+    .repayment-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .repayment-stats { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Repayment Monitoring</h1>
+    <p class="page-subtitle">Monitor repayment progress, balances, penalties, and collection status.</p>
+  </div>
+</div>
+
+<div class="stats-grid repayment-stats">
+  <div class="stat-card">
+    <div class="stat-label">Total Outstanding</div>
+    <div class="stat-value" style="color:var(--warning)">Rp {{ summary_total_outstanding|floatformat:0|intcomma }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Paid Loans</div>
+    <div class="stat-value" style="color:var(--success)">{{ summary_paid }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Unpaid Loans</div>
+    <div class="stat-value" style="color:var(--accent)">{{ summary_unpaid }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Overdue Payments</div>
+    <div class="stat-value" style="color:var(--danger)">{{ summary_overdue }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Accumulated Penalty</div>
+    <div class="stat-value" style="color:var(--danger)">Rp {{ summary_total_penalty|floatformat:0|intcomma }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <a class="btn btn-sm {% if current_status == 'all' %}btn-primary{% endif %}" href="{% url 'finance:repayment_monitoring' %}?status=all">All</a>
+      <a class="btn btn-sm {% if current_status == 'paid' %}btn-primary{% endif %}" href="{% url 'finance:repayment_monitoring' %}?status=paid">Paid</a>
+      <a class="btn btn-sm {% if current_status == 'upcoming' %}btn-primary{% endif %}" href="{% url 'finance:repayment_monitoring' %}?status=upcoming">Upcoming</a>
+      <a class="btn btn-sm {% if current_status == 'overdue' %}btn-primary{% endif %}" href="{% url 'finance:repayment_monitoring' %}?status=overdue">Overdue</a>
+    </div>
+    <div class="toolbar-right">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+          <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input id="repSearch" type="text" placeholder="Search repayment...">
+      </div>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="data-table" id="repaymentTable">
+      <thead>
+        <tr>
+          <th>Borrower</th>
+          <th>Principal</th>
+          <th>Interest</th>
+          <th>Total Installment</th>
+          <th>Remaining</th>
+          <th>Early Settlement</th>
+          <th>Progress</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr data-search="{{ r.applicant_name }} {{ r.loan_id }} {{ r.payment_status }}">
+          <td>
+            <div class="user-cell">
+              <div class="cell-avatar {{ r.avatar_color }}">{{ r.initials }}</div>
+              <div>
+                <div class="cell-name">{{ r.applicant_name }}</div>
+                <div class="cell-sub">{{ r.loan_id }} / Due {{ r.due_date|date:"M j, Y" }}</div>
+              </div>
+            </div>
+          </td>
+          <td>Rp {{ r.principal_installment|floatformat:0|intcomma }}</td>
+          <td>Rp {{ r.interest_installment|floatformat:0|intcomma }}</td>
+          <td style="font-weight:600">Rp {{ r.total_installment|floatformat:0|intcomma }}</td>
+          <td>Rp {{ r.remaining_balance|floatformat:0|intcomma }}</td>
+          <td>Rp {{ r.early_repayment_settlement_amount|floatformat:0|intcomma }}</td>
+          <td style="min-width:160px">
+            <div class="progress-track">
+              <div class="progress-fill" style="width:{{ r.completion_ratio }}%"></div>
+            </div>
+            <div class="progress-meta">{{ r.completion_ratio }}% - {{ r.paid_installments }}/{{ r.term_count }} installments</div>
+          </td>
+          <td>
+            <span class="badge {% if r.payment_status == 'Paid' %}badge-approved{% elif r.payment_status == 'Overdue' %}badge-overdue{% elif r.payment_status == 'Due Today' %}badge-pending{% else %}badge-cleared{% endif %}">
+              {{ r.payment_status }}
+            </span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <div class="empty-title">No records found</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('repSearch').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#repaymentTable tbody tr[data-search]').forEach(row => {
+    row.style.display = row.dataset.search.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

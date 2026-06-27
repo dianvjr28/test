@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Loan Applications{% endblock %}
+{% block nav_finance %}active{% endblock %}
+{% block nav_finance_group %}open{% endblock %}
+{% block nav_fin_loan_app %}active{% endblock %}
+{% block breadcrumb_current %}Loan Applications{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Loan Applications</h1>
+    <p class="page-subtitle">Approved loan applications ready for disbursement or already active.</p>
+  </div>
+</div>
+
+<div class="stats-grid stats-grid-3">
+  <div class="stat-card">
+    <div class="stat-label">Total Approved</div>
+    <div class="stat-value" style="color:var(--accent)">{{ stats.total }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Awaiting Disbursement</div>
+    <div class="stat-value" style="color:var(--warning)">{{ stats.approved_waiting }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Disbursed</div>
+    <div class="stat-value" style="color:var(--success)">{{ stats.disbursed }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <form class="toolbar-left" onsubmit="filterApplications(); return false;">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+            <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <input id="appSearch" type="text" placeholder="Search applicant...">
+        </div>
+        <select class="filter-select" id="appDisburse" onchange="filterApplications()">
+          <option value="all">All Status</option>
+          <option value="In Queue">Awaiting Disbursement</option>
+          <option value="Completed">Disbursed</option>
+        </select>
+        <button type="submit" class="btn btn-sm">Search</button>
+      </form>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="data-table" id="applicationsTable">
+      <thead>
+        <tr>
+          <th>Loan ID</th>
+          <th>Applicant</th>
+          <th>Loan Amount</th>
+          <th>Disbursement</th>
+          <th>Tenor</th>
+          <th>Payment Method</th>
+          <th>Approved</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr data-disburse="{{ r.disbursement_status }}"
+            data-search="{{ r.applicant_name }} {{ r.loan_id }} {{ r.occupation }} {{ r.payment_method }}">
+          <td style="font-family:var(--font-mono);font-size:12.5px;font-weight:500">{{ r.loan_id }}</td>
+          <td>
+            <div class="user-cell">
+              <div class="cell-avatar {{ r.avatar_color }}">{{ r.initials }}</div>
+              <div>
+                <div class="cell-name">{{ r.applicant_name }}</div>
+                <div class="cell-sub">{{ r.occupation }}</div>
+              </div>
+            </div>
+          </td>
+          <td>Rp {{ r.loan_amount|floatformat:0|intcomma }}</td>
+          <td>Rp {{ r.disbursement_amount|floatformat:0|intcomma }}</td>
+          <td style="color:var(--text-secondary)">{{ r.loan_period }}</td>
+          <td style="color:var(--text-secondary)">{{ r.payment_method }}</td>
+          <td style="color:var(--text-secondary)">{{ r.approval_date|date:"M j, Y"|default:"-" }}</td>
+          <td>
+            <span class="badge {% if r.disbursement_status == 'In Queue' %}badge-waiting{% elif r.disbursement_status == 'Completed' %}badge-active{% else %}badge-cleared{% endif %}">
+              {{ r.disbursement_status }}
+            </span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8">
+            <div class="empty-state">
+              <div class="empty-title">No approved applications found</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterApplications() {
+  const q = document.getElementById('appSearch').value.toLowerCase();
+  const ds = document.getElementById('appDisburse').value;
+  document.querySelectorAll('#applicationsTable tbody tr[data-disburse]').forEach(row => {
+    const matchDs = ds === 'all' || row.dataset.disburse === ds;
+    const matchSearch = !q || row.dataset.search.toLowerCase().includes(q);
+    row.style.display = (matchDs && matchSearch) ? '' : 'none';
+  });
+}
+document.getElementById('appSearch').addEventListener('input', filterApplications);
+
+{% if messages %}{% for m in messages %}
+showToast("{{ m|escapejs }}", "{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");
+{% endfor %}{% endif %}
+</script>
+{% endblock %}

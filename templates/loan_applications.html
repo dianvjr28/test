@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Loan Applications{% endblock %}
+{% block nav_loans %}active{% endblock %}
+{% block nav_loans_group %}open{% endblock %}
+{% block nav_loans_list %}active{% endblock %}
+{% block breadcrumb_current %}Loan Applications{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Loan Applications</h1>
+    <p class="page-subtitle">Review applications submitted by Marketing and make approval decisions</p>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid stats-grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Pending Review</div>
+    <div class="stat-value" style="color:var(--warning)">{{ stats.pending }}</div>
+    <div class="stat-note">Awaiting your decision</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Approved</div>
+    <div class="stat-value" style="color:var(--accent)">{{ stats.approved_waiting }}</div>
+    <div class="stat-note">Waiting disbursement</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Loans</div>
+    <div class="stat-value" style="color:var(--success)">{{ stats.active }}</div>
+    <div class="stat-note">Disbursed & running</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Rejected</div>
+    <div class="stat-value" style="color:var(--danger)">{{ stats.rejected }}</div>
+    <div class="stat-note">Not approved</div>
+  </div>
+</div>
+
+<!-- Filter + Table -->
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <form method="get" class="toolbar-left" id="filter-form">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+            <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <input type="text" name="q" placeholder="Search customer name or NIK…" value="{{ q }}">
+        </div>
+        <select class="filter-select" name="status" onchange="this.form.submit()">
+          <option value="">All Status</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm">Search</button>
+      </form>
+    </div>
+    <div class="toolbar-right">
+      {% if stats.pending > 0 %}
+      <span style="font-size:12px;color:var(--warning);font-weight:500">
+        {{ stats.pending }} application{{ stats.pending|pluralize }} need{{ stats.pending|pluralize:"s," }} review
+      </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>App ID</th>
+          <th>Customer</th>
+          <th>Loan Amount</th>
+          <th>Tenor</th>
+          <th>Interest</th>
+          <th>Submitted</th>
+          <th>Status</th>
+          <th class="col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan in loans %}
+        <tr style="cursor:pointer" onclick="window.location='{% url 'loan_detail' loan.pk %}'">
+          <td onclick="event.stopPropagation()">
+            <a href="{% url 'loan_detail' loan.pk %}"
+               style="font-family:var(--font-mono);font-size:12.5px;font-weight:500;color:var(--accent);text-decoration:none">
+              {{ loan.application_id }}
+            </a>
+          </td>
+          <td>
+            <div class="user-cell">
+              <div class="cell-avatar {{ loan.customer.avatar_color }}">{{ loan.customer.initials }}</div>
+              <div>
+                <div class="cell-name">{{ loan.customer.full_name }}</div>
+                <div class="cell-sub">NIK: {{ loan.customer.customer_nik }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-weight:500">Rp {{ loan.loan_amount|floatformat:0|intcomma }}</td>
+          <td style="color:var(--text-secondary)">{{ loan.tenor }} mo.</td>
+          <td style="color:var(--text-secondary)">{{ loan.interest_rate }}%</td>
+          <td style="color:var(--text-secondary)">{{ loan.created_at|date:"M j, Y" }}</td>
+          <td>
+            <span class="badge
+              {% if loan.status == 'Pending' %}badge-pending
+              {% elif loan.status == 'Approved' %}badge-waiting
+              {% elif loan.status == 'Rejected' %}badge-rejected
+              {% elif loan.status == 'Active' %}badge-active
+              {% elif loan.status == 'Completed' %}badge-cleared
+              {% endif %}">
+              {{ loan.get_status_display }}
+            </span>
+          </td>
+          <td onclick="event.stopPropagation()">
+            <div class="action-group">
+              <a class="btn btn-sm btn-ghost" href="{% url 'loan_detail' loan.pk %}">Review</a>
+              {% if loan.status == 'Pending' %}
+              <button class="btn btn-sm btn-success"
+                onclick="quickDecide(event, {{ loan.pk }}, '{{ loan.application_id }}', '{{ loan.customer.full_name }}', true)">
+                Approve
+              </button>
+              <button class="btn btn-sm btn-danger"
+                onclick="quickDecide(event, {{ loan.pk }}, '{{ loan.application_id }}', '{{ loan.customer.full_name }}', false)">
+                Reject
+              </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
+                <rect x="2" y="1.5" width="12" height="13" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+                <path d="M5 5.5h6M5 8h6M5 10.5h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="empty-title">No applications found</div>
+            <div class="empty-sub">Try adjusting your search or filter</div>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if loans.has_other_pages %}
+  <div class="pagination">
+    <div class="pag-info">Showing {{ loans.start_index }}–{{ loans.end_index }} of {{ loans.paginator.count }}</div>
+    <div class="pag-btns">
+      {% if loans.has_previous %}
+        <a class="pag-btn" href="?page={{ loans.previous_page_number }}&q={{ q }}&status={{ status }}">‹</a>
+      {% else %}
+        <span class="pag-btn" style="opacity:.4">‹</span>
+      {% endif %}
+      {% for num in loans.paginator.page_range %}
+        {% if num == loans.number %}<span class="pag-btn active">{{ num }}</span>
+        {% else %}<a class="pag-btn" href="?page={{ num }}&q={{ q }}&status={{ status }}">{{ num }}</a>{% endif %}
+      {% endfor %}
+      {% if loans.has_next %}
+        <a class="pag-btn" href="?page={{ loans.next_page_number }}&q={{ q }}&status={{ status }}">›</a>
+      {% else %}
+        <span class="pag-btn" style="opacity:.4">›</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Quick Decision Modal (from table row buttons) -->
+<div class="modal-overlay" id="quick-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="qm-title">Approve Application</div>
+        <div class="modal-subtitle" id="qm-subtitle"></div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('quick-modal').classList.remove('open')">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+          <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:4px" id="qm-hint"></div>
+      <div class="form-group">
+        <label class="form-label">Review Notes <span id="qm-required" style="color:var(--danger)"></span></label>
+        <textarea class="form-textarea" id="qm-notes" rows="3"
+          placeholder="Add your review notes or reason for this decision…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="document.getElementById('quick-modal').classList.remove('open')">Cancel</button>
+      <button class="btn" id="qm-btn" onclick="submitQuickDecision()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+let _qmLoanId = null, _qmApprove = true;
+
+function quickDecide(e, id, appId, name, approve) {
+  e.stopPropagation();
+  _qmLoanId  = id;
+  _qmApprove = approve;
+
+  document.getElementById('qm-title').textContent    = approve ? 'Approve Application' : 'Reject Application';
+  document.getElementById('qm-subtitle').textContent  = appId + ' — ' + name;
+  document.getElementById('qm-notes').value           = '';
+
+  const hint = document.getElementById('qm-hint');
+  if (approve) {
+    hint.style.cssText = 'background:var(--success-light);border:1px solid var(--success-border);color:var(--success)';
+    hint.textContent = 'Approving will change status to "Approved – Waiting Disbursement".';
+    document.getElementById('qm-required').textContent = '';
+  } else {
+    hint.style.cssText = 'background:var(--danger-light);border:1px solid var(--danger-border);color:var(--danger)';
+    hint.textContent = 'Rejecting will close this application. This action cannot be undone.';
+    document.getElementById('qm-required').textContent = '*';
+  }
+
+  const btn = document.getElementById('qm-btn');
+  btn.textContent = approve ? 'Approve' : 'Reject';
+  btn.className   = approve ? 'btn btn-success' : 'btn btn-danger';
+  document.getElementById('quick-modal').classList.add('open');
+}
+
+function submitQuickDecision() {
+  const notes = document.getElementById('qm-notes').value.trim();
+  if (!_qmApprove && !notes) {
+    showToast('Please provide a reason for rejection.', 'warn');
+    document.getElementById('qm-notes').focus();
+    return;
+  }
+  fetch(`/loans/${_qmLoanId}/decision/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    body: JSON.stringify({ approve: _qmApprove, notes }),
+  })
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById('quick-modal').classList.remove('open');
+    if (data.success) { showToast(data.message, 'ok'); setTimeout(() => location.reload(), 900); }
+    else { showToast(data.error || 'Something went wrong', 'err'); }
+  });
+}
+
+{% if messages %}{% for m in messages %}
+showToast("{{ m }}", "{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");
+{% endfor %}{% endif %}
+</script>
+{% endblock %}

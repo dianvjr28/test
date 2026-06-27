@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block title %}Bank Management{% endblock %}
+{% block nav_banks %}active{% endblock %}
+{% block nav_banks_group %}open{% endblock %}
+{% block nav_banks_list %}active{% endblock %}
+{% block breadcrumb_current %}Bank Management{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Bank Management</h1>
+    <p class="page-subtitle">Manage the master list of banks used across Marketing and Finance</p>
+  </div>
+  <a href="{% url 'bank_management' %}?modal=add" class="btn btn-primary">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+      <path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    Add Bank
+  </a>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid stats-grid-3">
+  <div class="stat-card">
+    <div class="stat-label">Total Banks</div>
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-note">Registered in the system</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Banks</div>
+    <div class="stat-value" style="color:var(--success)">{{ stats.active }}</div>
+    <div class="stat-note"><span class="stat-dot" style="background:var(--success)"></span>Selectable by Marketing</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Inactive Banks</div>
+    <div class="stat-value" style="color:var(--text-muted)">{{ stats.inactive }}</div>
+    <div class="stat-note"><span class="stat-dot" style="background:var(--border-mid)"></span>Hidden from dropdown</div>
+  </div>
+</div>
+
+<!-- Table Card -->
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <form method="get" class="toolbar-left" id="filter-form">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+            <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <input type="text" name="q" placeholder="Search bank name…" value="{{ q }}">
+        </div>
+        <select class="filter-select" name="status" onchange="this.form.submit()">
+          <option value="">All Status</option>
+          <option value="active"   {% if status == 'active'   %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+        <button type="submit" class="btn btn-sm">Search</button>
+      </form>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Bank Name</th>
+          <th>Status</th>
+          <th>Customers Using</th>
+          <th>Added By</th>
+          <th>Date Added</th>
+          <th class="col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for bank in banks %}
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div class="cell-avatar av-blue">{{ bank.name|slice:":2"|upper }}</div>
+              <div class="cell-name">{{ bank.name }}</div>
+            </div>
+          </td>
+          <td>
+            <span class="badge {% if bank.is_active %}badge-active{% else %}badge-inactive{% endif %}">
+              <span class="badge-dot" style="background:{% if bank.is_active %}var(--success){% else %}var(--border-mid){% endif %}"></span>
+              {% if bank.is_active %}Active{% else %}Inactive{% endif %}
+            </span>
+          </td>
+          <td style="color:var(--text-secondary)">{{ bank.customers.count }} customer{{ bank.customers.count|pluralize }}</td>
+          <td style="color:var(--text-secondary)">{{ bank.created_by.get_full_name|default:bank.created_by.username|default:"—" }}</td>
+          <td style="color:var(--text-secondary)">{{ bank.created_at|date:"M d, Y" }}</td>
+          <td>
+            <div class="action-group">
+              <a href="{% url 'bank_management' %}?edit={{ bank.id }}" class="btn btn-sm btn-ghost">Edit</a>
+              {% if bank.is_active %}
+              <button class="btn btn-sm btn-danger"
+                onclick="openConfirm({{ bank.id }}, '{{ bank.name }}', true)">
+                Deactivate
+              </button>
+              {% else %}
+              <button class="btn btn-sm btn-success"
+                onclick="openConfirm({{ bank.id }}, '{{ bank.name }}', false)">
+                Activate
+              </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
+                <rect x="1.5" y="3" width="13" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+                <path d="M1.5 6.5h13" stroke="currentColor" stroke-width="1.2"/>
+                <circle cx="5" cy="10" r="1" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="empty-title">No banks found</div>
+            <div class="empty-sub">Try adjusting your filters or add a new bank</div>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if banks.has_other_pages %}
+  <div class="pagination">
+    <div class="pag-info">
+      Showing {{ banks.start_index }}–{{ banks.end_index }} of {{ banks.paginator.count }} banks
+    </div>
+    <div class="pag-btns">
+      {% if banks.has_previous %}
+        <a class="pag-btn" href="?page={{ banks.previous_page_number }}&q={{ q }}&status={{ status }}">‹</a>
+      {% else %}
+        <span class="pag-btn" style="opacity:.4;cursor:not-allowed">‹</span>
+      {% endif %}
+      {% for num in banks.paginator.page_range %}
+        {% if num == banks.number %}
+          <span class="pag-btn active">{{ num }}</span>
+        {% else %}
+          <a class="pag-btn" href="?page={{ num }}&q={{ q }}&status={{ status }}">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if banks.has_next %}
+        <a class="pag-btn" href="?page={{ banks.next_page_number }}&q={{ q }}&status={{ status }}">›</a>
+      {% else %}
+        <span class="pag-btn" style="opacity:.4;cursor:not-allowed">›</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+
+<!-- ── ADD / EDIT BANK MODAL ─────────────────────────────── -->
+<div class="modal-overlay {% if modal_open %}open{% endif %}" id="bank-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">
+          {% if modal_mode == "edit" %}Edit Bank{% else %}Add New Bank{% endif %}
+        </div>
+        <div class="modal-subtitle">
+          {% if modal_mode == "edit" %}
+            Editing <strong>{{ editing_bank.name }}</strong>
+          {% else %}
+            This bank will appear in the Marketing customer form dropdown
+          {% endif %}
+        </div>
+      </div>
+      <a class="modal-close" href="{% url 'bank_management' %}">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+          <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </a>
+    </div>
+
+    <form method="post" action="{% url 'bank_management' %}">
+      {% csrf_token %}
+
+      {% if modal_mode == "edit" %}
+        <input type="hidden" name="action"  value="update">
+        <input type="hidden" name="bank_id" value="{{ editing_bank.id }}">
+      {% else %}
+        <input type="hidden" name="action" value="create">
+      {% endif %}
+
+      <div class="modal-body">
+        {% with form=edit_form|default:create_form %}
+
+        <div class="form-group">
+          <label class="form-label">Bank Name <span class="required">*</span></label>
+          {{ form.name }}
+          {% if form.name.errors %}
+          <div style="color:var(--danger);font-size:12px;margin-top:3px">{{ form.name.errors|join:", " }}</div>
+          {% endif %}
+          <div class="form-hint">Must be unique — duplicate bank names are not allowed.</div>
+        </div>
+
+        <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-top:14px">
+          {{ form.is_active }}
+          <label class="form-label" style="margin:0">Active (visible in Marketing's bank dropdown)</label>
+        </div>
+
+        {% if form.non_field_errors %}
+        <div style="color:var(--danger);font-size:12.5px;background:var(--danger-light);border:1px solid var(--danger-border);padding:10px 14px;border-radius:var(--radius-sm);margin-top:14px">
+          {{ form.non_field_errors|join:", " }}
+        </div>
+        {% endif %}
+
+        {% endwith %}
+      </div>
+
+      <div class="modal-footer">
+        <a href="{% url 'bank_management' %}" class="btn">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          {% if modal_mode == "edit" %}Save Changes{% else %}Add Bank{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ── DEACTIVATE / ACTIVATE CONFIRM ─────────────────────── -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirm-icon">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+        <path d="M8 6v3M8 11v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M7.134 2.5L1.5 12.5h13L8.866 2.5a1 1 0 0 0-1.732 0z" stroke="currentColor" stroke-width="1.3"/>
+      </svg>
+    </div>
+    <div class="confirm-title" id="confirm-title">Deactivate bank?</div>
+    <div class="confirm-body"  id="confirm-body"></div>
+    <div class="confirm-btns">
+      <button class="btn" onclick="document.getElementById('confirm-overlay').classList.remove('open')">Cancel</button>
+      <button class="btn" id="confirm-btn" onclick="submitToggle()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+let _toggleBankId = null;
+
+function openConfirm(id, name, isActive) {
+  _toggleBankId = id;
+  const icon = document.getElementById('confirm-icon');
+  const btn  = document.getElementById('confirm-btn');
+
+  if (isActive) {
+    icon.className = 'confirm-icon confirm-icon-danger';
+    document.getElementById('confirm-title').textContent = 'Deactivate bank?';
+    document.getElementById('confirm-body').innerHTML =
+      `<strong>${name}</strong> will no longer appear in the Marketing bank dropdown. Existing customers using it are not affected.`;
+    btn.className   = 'btn btn-danger';
+    btn.textContent = 'Deactivate';
+  } else {
+    icon.className = 'confirm-icon confirm-icon-success';
+    document.getElementById('confirm-title').textContent = 'Activate bank?';
+    document.getElementById('confirm-body').innerHTML =
+      `<strong>${name}</strong> will become selectable again in the Marketing bank dropdown.`;
+    btn.className   = 'btn btn-primary';
+    btn.textContent = 'Activate';
+  }
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+
+function submitToggle() {
+  fetch(`/banks/${_toggleBankId}/toggle/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    body: JSON.stringify({}),
+  })
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById('confirm-overlay').classList.remove('open');
+    if (data.success) {
+      showToast(data.message, 'ok');
+      setTimeout(() => window.location.reload(), 900);
+    } else {
+      showToast(data.error || 'Something went wrong', 'err');
+    }
+  });
+}
+
+{% if messages %}
+{% for message in messages %}
+showToast("{{ message }}", "{% if message.tags == 'error' %}err{% elif message.tags == 'warning' %}warn{% else %}ok{% endif %}");
+{% endfor %}
+{% endif %}
+</script>
+{% endblock %}

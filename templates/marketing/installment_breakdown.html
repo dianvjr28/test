@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Installment Breakdown{% endblock %}
+{% block nav_marketing %}active{% endblock %}
+{% block nav_marketing_group %}open{% endblock %}
+{% block nav_loan_status %}active{% endblock %}
+{% block breadcrumb_current %}Installment Breakdown{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+      <a href="{% url 'marketing:loan_status' %}" style="color:var(--text-muted);font-size:13px;text-decoration:none;display:flex;align-items:center;gap:4px">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M10 13L5 8l5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Loan Status
+      </a>
+      <span style="color:var(--border-mid)">›</span>
+      <span style="font-size:13px;font-weight:500;font-family:var(--font-mono)">{{ loan.application_id }}</span>
+    </div>
+    <h1 class="page-title">Installment Breakdown</h1>
+    <p class="page-subtitle">{{ loan.customer.full_name }} — {{ loan.customer.customer_nik }}</p>
+  </div>
+  <a href="{% url 'marketing:payment_upload' %}?loan={{ loan.pk }}" class="btn btn-primary">Upload Payment</a>
+</div>
+
+<div class="stats-grid stats-grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Principal Amount</div>
+    <div class="stat-value">Rp {{ total_principal|floatformat:0|intcomma }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Upfront Interest Deduction</div>
+    <div class="stat-value" style="color:var(--accent)">Rp {{ total_interest|floatformat:0|intcomma }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Remaining Principal Balance</div>
+    <div class="stat-value" style="color:var(--warning)">Rp {{ remaining_balance|floatformat:0|intcomma }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Amount Disbursed</div>
+    <div class="stat-value">Rp {{ disbursed_amount|floatformat:0|intcomma }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Installment Schedule</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Due Date</th>
+          <th>Principal</th>
+          <th>Interest</th>
+          <th>Installment Amount</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inst in schedule %}
+        <tr>
+          <td style="font-family:var(--font-mono);font-size:12.5px">Payment #{{ inst.installment_number }}</td>
+          <td style="color:var(--text-secondary)">{{ inst.due_date|date:"M j, Y" }}</td>
+          <td>Rp {{ inst.principal_amount|floatformat:0|intcomma }}</td>
+          <td>Rp {{ inst.interest_amount|floatformat:0|intcomma }} <span style="color:var(--text-muted);font-size:11px">(deducted upfront)</span></td>
+          <td style="font-weight:500">Rp {{ inst.installment_amount|floatformat:0|intcomma }}</td>
+          <td>
+            <span class="badge
+              {% if inst.status == 'Paid' %}badge-active
+              {% elif inst.status == 'Overdue' %}badge-overdue
+              {% else %}badge-pending{% endif %}">
+              {{ inst.status }}
+            </span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6"><div class="empty-state" style="padding:20px"><div class="empty-title">No installment schedule available yet</div></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script>{% if messages %}{% for m in messages %}showToast("{{ m }}","{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");{% endfor %}{% endif %}</script>{% endblock %}
