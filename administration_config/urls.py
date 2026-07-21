@@ -20,11 +20,14 @@ urlpatterns = [
     # ── Administration / Analyst ──────────────────────────────
     path('users/',                           admin_views.user_management,  name='user_management'),
     path('users/<int:user_id>/toggle/',      admin_views.user_toggle,      name='user_toggle'),
+    path('customers/',                       admin_views.admin_customer_management, name='admin_customer_management'),
+    path('customers/<str:customer_nik>/transfer/', admin_views.transfer_customer_ownership, name='transfer_customer_ownership'),
     path('banks/',                           admin_views.bank_management,  name='bank_management'),
     path('banks/<int:bank_id>/toggle/',      admin_views.bank_toggle,      name='bank_toggle'),
     path('loans/',                           admin_views.loan_applications, name='loan_applications'),
     path('loans/<int:loan_id>/',             admin_views.loan_detail,       name='loan_detail'),
     path('loans/<int:loan_id>/decision/',    admin_views.loan_decision,     name='loan_decision'),
+    path('audit-logs/',                      admin_views.audit_log,         name='audit_log'),
     path('reports/',                         admin_views.reports,           name='reports'),
 
     # ── Marketing module ──────────────────────────────────────

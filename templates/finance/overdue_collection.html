@@ -250,7 +250,7 @@
             </div>
           </td>
           <td style="color:var(--text-secondary)">{{ r.due_date|date:"M j, Y" }}</td>
-          <td>Rp {{ r.remaining_balance|floatformat:0|intcomma }}</td>
+          <td>Rp {{ r.remaining_balance|floatformat:0|intcomma   }}</td>
           <td>
             {% if r.days_overdue > 0 %}
             <span style="color:var(--danger);font-weight:500">{{ r.days_overdue }} days</span>

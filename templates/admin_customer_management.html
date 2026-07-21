@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Customer Oversight{% endblock %}
+{% block nav_admin_customers %}active{% endblock %}
+{% block nav_admin_customers_group %}open{% endblock %}
+{% block nav_admin_customers_list %}active{% endblock %}
+{% block breadcrumb_current %}Customer Oversight{% endblock %}
+
+{% block extra_style %}
+.owner-cell { display:flex; align-items:center; gap:9px; }
+.loan-summary { display:flex; flex-wrap:wrap; gap:5px; }
+.transfer-customer-card {
+  padding:12px 14px;
+  background:var(--bg-subtle);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  margin-bottom:14px;
+}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Customer Oversight</h1>
+    <p class="page-subtitle">Review all customers and reassign Marketing ownership when operationally required</p>
+  </div>
+</div>
+
+<div class="stats-grid stats-grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Total Customers</div>
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-note">Across all Marketing Officers</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Assigned</div>
+    <div class="stat-value" style="color:var(--success)">{{ stats.assigned }}</div>
+    <div class="stat-note">With a Marketing owner</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Unassigned</div>
+    <div class="stat-value" style="color:var(--warning)">{{ stats.unassigned }}</div>
+    <div class="stat-note">Require ownership assignment</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Borrowers</div>
+    <div class="stat-value" style="color:var(--accent)">{{ stats.active_borrowers }}</div>
+    <div class="stat-note">Currently repaying a loan</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="toolbar-left">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+          <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input type="text" name="q" value="{{ q }}" placeholder="Search name, NIK, phone, email...">
+      </div>
+
+      <select name="officer" class="filter-select">
+        <option value="">All Marketing Officers</option>
+        <option value="unassigned" {% if officer == 'unassigned' %}selected{% endif %}>Unassigned</option>
+        {% for person in marketing_officers %}
+        <option value="{{ person.pk }}" {% if officer == person.pk|stringformat:'s' %}selected{% endif %}>
+          {{ person.get_full_name|default:person.username }} ({{ person.customer_count }})
+        </option>
+        {% endfor %}
+      </select>
+
+      <select name="loan_state" class="filter-select">
+        <option value="">All Loan States</option>
+        <option value="active" {% if loan_state == 'active' %}selected{% endif %}>Active Loan</option>
+        <option value="open" {% if loan_state == 'open' %}selected{% endif %}>Any Open Application/Loan</option>
+        <option value="eligible" {% if loan_state == 'eligible' %}selected{% endif %}>Eligible to Apply</option>
+        <option value="completed" {% if loan_state == 'completed' %}selected{% endif %}>Has Completed Loan</option>
+        <option value="none" {% if loan_state == 'none' %}selected{% endif %}>No Loan History</option>
+      </select>
+
+      <button type="submit" class="btn btn-sm">Apply Filters</button>
+      {% if q or officer or loan_state %}
+      <a href="{% url 'admin_customer_management' %}" class="btn btn-sm btn-ghost">Clear</a>
+      {% endif %}
+    </form>
+    <div style="font-size:12.5px;color:var(--text-muted)">
+      {{ customers.paginator.count }} customer{{ customers.paginator.count|pluralize }}
+    </div>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>NIK</th>
+          <th>Marketing Officer</th>
+          <th>Loan Summary</th>
+          <th>Current Eligibility</th>
+          <th>Bank</th>
+          <th class="col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for customer in customers %}
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div class="cell-avatar {{ customer.avatar_color }}">{{ customer.initials }}</div>
+              <div>
+                <div class="cell-name">{{ customer.full_name }}</div>
+                <div class="cell-sub">{{ customer.phone|default:'—' }} · {{ customer.email|default:'—' }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-family:var(--font-mono);font-size:12.5px">{{ customer.customer_nik }}</td>
+          <td>
+            {% if customer.created_by %}
+            <div class="owner-cell">
+              <div class="cell-avatar av-green" style="width:26px;height:26px;font-size:10px">{{ customer.created_by.initials }}</div>
+              <div>
+                <div style="font-size:13px;font-weight:500">{{ customer.created_by.get_full_name|default:customer.created_by.username }}</div>
+                <div class="cell-sub">Marketing</div>
+              </div>
+            </div>
+            {% else %}
+            <span class="badge badge-pending">Unassigned</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="loan-summary">
+              <span class="badge badge-inactive">{{ customer.total_loans }} total</span>
+              {% if customer.active_loans %}<span class="badge badge-active">{{ customer.active_loans }} active</span>{% endif %}
+              {% if customer.completed_loans %}<span class="badge badge-cleared">{{ customer.completed_loans }} completed</span>{% endif %}
+            </div>
+          </td>
+          <td>
+            {% if customer.active_loans %}
+              <span class="badge badge-active">Active borrower</span>
+            {% elif customer.open_loans %}
+              <span class="badge badge-waiting">Application / loan in process</span>
+            {% else %}
+              <span class="badge badge-cleared">Eligible to apply</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if customer.bank %}
+              <div style="font-size:13px">{{ customer.bank.name }}</div>
+              <div class="cell-sub" style="font-family:var(--font-mono)">{{ customer.bank_account_number|default:'—' }}</div>
+            {% else %}
+              <span style="color:var(--text-muted)">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="action-group">
+              <a href="{% url 'loan_applications' %}?q={{ customer.customer_nik }}" class="btn btn-sm btn-ghost">Loan History</a>
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                onclick="openTransferModal(
+                  '{{ customer.customer_nik|escapejs }}',
+                  '{{ customer.full_name|escapejs }}',
+                  '{% if customer.created_by %}{{ customer.created_by.get_full_name|default:customer.created_by.username|escapejs }}{% else %}Unassigned{% endif %}',
+                  '{% if customer.created_by_id %}{{ customer.created_by_id }}{% endif %}'
+                )"
+              >
+                Transfer
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <div class="empty-title">No customers found</div>
+              <div class="empty-sub">Try changing the search or filter criteria</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if customers.has_other_pages %}
+  <div class="pagination">
+    <div class="pag-info">
+      Showing {{ customers.start_index }}–{{ customers.end_index }} of {{ customers.paginator.count }}
+    </div>
+    <div class="pag-btns">
+      {% if customers.has_previous %}
+      <a class="pag-btn" href="?page={{ customers.previous_page_number }}&q={{ q|urlencode }}&officer={{ officer|urlencode }}&loan_state={{ loan_state|urlencode }}">‹</a>
+      {% else %}<span class="pag-btn" style="opacity:.4">‹</span>{% endif %}
+
+      {% for num in customers.paginator.page_range %}
+        {% if num == customers.number %}
+          <span class="pag-btn active">{{ num }}</span>
+        {% else %}
+          <a class="pag-btn" href="?page={{ num }}&q={{ q|urlencode }}&officer={{ officer|urlencode }}&loan_state={{ loan_state|urlencode }}">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+
+      {% if customers.has_next %}
+      <a class="pag-btn" href="?page={{ customers.next_page_number }}&q={{ q|urlencode }}&officer={{ officer|urlencode }}&loan_state={{ loan_state|urlencode }}">›</a>
+      {% else %}<span class="pag-btn" style="opacity:.4">›</span>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="modal-overlay" id="transfer-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Transfer Customer Ownership</div>
+        <div class="modal-subtitle">Reassign responsibility to another Marketing Officer</div>
+      </div>
+      <button type="button" class="modal-close" onclick="closeTransferModal()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+          <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <form method="post" id="transfer-form">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="transfer-customer-card">
+          <div style="font-size:13.5px;font-weight:600" id="transfer-customer-name">—</div>
+          <div class="cell-sub">NIK: <span id="transfer-customer-nik">—</span></div>
+          <div class="cell-sub">Current officer: <span id="transfer-current-officer">—</span></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">New Marketing Officer <span class="required">*</span></label>
+          <select name="marketing_officer" id="transfer-officer" class="form-select" required>
+            <option value="">Select Marketing Officer</option>
+            {% for person in marketing_officers %}
+            <option value="{{ person.pk }}">{{ person.get_full_name|default:person.username }} — {{ person.customer_count }} customer{{ person.customer_count|pluralize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Transfer Reason</label>
+          <textarea name="transfer_reason" class="form-textarea" rows="3" placeholder="Optional reason for the reassignment..."></textarea>
+        </div>
+
+        <div style="padding:10px 12px;background:var(--warning-light);border:1px solid var(--warning-border);border-radius:var(--radius-sm);font-size:12.5px;color:var(--warning)">
+          Future Marketing dashboard results and customer access will follow the new officer assignment. Existing loans and payments are not altered.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeTransferModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Transfer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openTransferModal(nik, name, currentOfficer, currentOfficerId) {
+  const modal = document.getElementById('transfer-modal');
+  const form = document.getElementById('transfer-form');
+  const officerSelect = document.getElementById('transfer-officer');
+
+  form.action = `/customers/${encodeURIComponent(nik)}/transfer/`;
+  document.getElementById('transfer-customer-name').textContent = name;
+  document.getElementById('transfer-customer-nik').textContent = nik;
+  document.getElementById('transfer-current-officer').textContent = currentOfficer;
+  officerSelect.value = '';
+
+  Array.from(officerSelect.options).forEach(option => {
+    option.disabled = Boolean(currentOfficerId) && option.value === String(currentOfficerId);
+  });
+
+  modal.classList.add('open');
+}
+
+function closeTransferModal() {
+  document.getElementById('transfer-modal').classList.remove('open');
+}
+
+{% if messages %}
+  {% for message in messages %}
+showToast(
+  "{{ message|escapejs }}",
+  "{% if message.tags == 'error' %}err{% elif message.tags == 'warning' %}warn{% else %}ok{% endif %}"
+);
+  {% endfor %}
+{% endif %}
+</script>
+{% endblock %}

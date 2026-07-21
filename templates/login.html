@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -69,15 +70,30 @@
     /*.panel-top {}*/
 
     .panel-logo {
-      display: flex; align-items: center; gap: 12px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
       margin-bottom: 48px;
     }
-    .logo-circle {
-      width: 36px; height: 36px; border-radius: 50%;
-      background: #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 700; color: var(--text-primary);
-      letter-spacing: 0.04em; flex-shrink: 0;
+
+    .company-logo-wrap {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .company-logo {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
     .logo-name {
       font-size: 13px; font-weight: 600; color: #fff; line-height: 1.3;
@@ -131,36 +147,70 @@
       position: relative;
     }
     .input-wrap svg {
-      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
-      color: var(--text-muted); pointer-events: none;
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--text-muted); pointer-events: none;
     }
-    input[type="text"],
-    input[type="password"] {
+    .form-input {
       width: 100%;
-      padding: 9px 12px 9px 36px;
+      min-height: 42px;
+      padding: 9px 42px 9px 36px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      font-family: var(--font); font-size: 14px;
+      font-family: var(--font);
+      font-size: 14px;
       color: var(--text-primary);
       background: var(--bg-surface);
       outline: none;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
-    input[type="text"]::placeholder,
-    input[type="password"]::placeholder { color: var(--text-muted); }
-    input[type="text"]:focus,
-    input[type="password"]:focus {
+
+    .form-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .form-input:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
     }
 
     /* Password toggle */
-    .input-wrap .pw-toggle {
-      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-      cursor: pointer; color: var(--text-muted); background: none; border: none;
-      padding: 2px; display: flex; align-items: center;
+    .pw-toggle {
+      position: absolute;
+      top: 50%;
+      right: 8px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      z-index: 2;
     }
-    .input-wrap .pw-toggle:hover { color: var(--text-secondary); }
+
+    .pw-toggle:hover {
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+    }
+
+    .pw-toggle:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .pw-toggle svg {
+      position: static;
+      display: block;
+      width: 18px;
+      height: 18px;
+      transform: none;
+      pointer-events: none;
+    }
 
     .error-box {
       display: flex; align-items: center; gap: 8px;
@@ -214,10 +264,17 @@
     <div class="panel-top">
 
       <div class="panel-logo">
-        <div class="logo-circle">LMS</div>
+        <div class="company-logo-wrap">
+          <img
+            src="{% static 'images/company-logo.jpeg' %}"
+            alt="PT Anugrah Pabut Teknik logo"
+            class="company-logo"
+          >
+        </div>
+
         <div>
           <div class="logo-name">Loan Management</div>
-          <div class="logo-sub">Administration Portal</div>
+          <div class="logo-sub">PT Anugrah Pabut Teknik</div>
         </div>
       </div>
 
@@ -273,14 +330,14 @@
       <div class="form-group">
         <label for="id_username">Username</label>
         <div class="input-wrap">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-            <circle cx="8" cy="6" r="3" stroke="currentColor" stroke-width="1.3"/>
+          <svg class="input-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">            <circle cx="8" cy="6" r="3" stroke="currentColor" stroke-width="1.3"/>
             <path d="M2 14c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
           </svg>
           <input
             type="text"
             id="id_username"
             name="username"
+            class="form-input"
             placeholder="e.g. andi.p"
             autofocus
             autocomplete="username"
@@ -291,23 +348,94 @@
 
       <div class="form-group">
         <label for="id_password">Password</label>
+
         <div class="input-wrap">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-            <rect x="3" y="7" width="10" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
-            <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          <svg
+            class="input-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="3"
+              y="7"
+              width="10"
+              height="8"
+              rx="1.5"
+              stroke="currentColor"
+              stroke-width="1.3"
+            />
+            <path
+              d="M5 7V5a3 3 0 0 1 6 0v2"
+              stroke="currentColor"
+              stroke-width="1.3"
+              stroke-linecap="round"
+            />
           </svg>
+
           <input
             type="password"
             id="id_password"
             name="password"
+            class="form-input"
             placeholder="••••••••"
             autocomplete="current-password"
             required
           />
-          <button type="button" class="pw-toggle" onclick="togglePw()" title="Show/hide password">
-            <svg id="pw-eye" width="14" height="14" viewBox="0 0 16 16" fill="none">
-              <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" stroke-width="1.3"/>
-              <circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.3"/>
+
+          <button
+            type="button"
+            id="password-toggle"
+            class="pw-toggle"
+            aria-label="Show password"
+            aria-controls="id_password"
+            aria-pressed="false"
+            title="Show password"
+          >
+            <svg
+              id="icon-eye-open"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <circle
+                cx="12"
+                cy="12"
+                r="2.7"
+                stroke="currentColor"
+                stroke-width="1.7"
+              />
+            </svg>
+
+            <svg
+              id="icon-eye-closed"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              hidden
+            >
+              <path
+                d="M3 3l18 18"
+                stroke="currentColor"
+                stroke-width="0"
+                stroke-linecap=""
+              />
+              <path
+                d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6 0 9.5 6 9.5 6a15.4 15.4 0 0 1-2.6 3.2M6.2 6.3C3.9 8 2.5 12 2.5 12s3.5 6 9.5 6a9.8 9.8 0 0 0 4-.8"
+                stroke="currentColor"
+                stroke-width="0"
+                stroke-linecap=""
+                stroke-linejoin=""
+              />
             </svg>
           </button>
         </div>
@@ -329,10 +457,47 @@
 </div>
 
 <script>
-function togglePw() {
-  const input = document.getElementById('id_password');
-  input.type = input.type === 'password' ? 'text' : 'password';
-}
+document.addEventListener('DOMContentLoaded', function () {
+  const passwordInput = document.getElementById('id_password');
+  const toggleButton = document.getElementById('password-toggle');
+  const openEye = document.getElementById('icon-eye-open');
+  const closedEye = document.getElementById('icon-eye-closed');
+
+  if (!passwordInput || !toggleButton || !openEye || !closedEye) {
+    return;
+  }
+
+  toggleButton.addEventListener('click', function () {
+    const passwordIsHidden = passwordInput.type === 'password';
+
+    passwordInput.type = passwordIsHidden ? 'text' : 'password';
+
+    openEye.hidden = passwordIsHidden;
+    closedEye.hidden = !passwordIsHidden;
+
+    toggleButton.setAttribute(
+      'aria-label',
+      passwordIsHidden ? 'Hide password' : 'Show password'
+    );
+
+    toggleButton.setAttribute(
+      'title',
+      passwordIsHidden ? 'Hide password' : 'Show password'
+    );
+
+    toggleButton.setAttribute(
+      'aria-pressed',
+      passwordIsHidden ? 'true' : 'false'
+    );
+
+    passwordInput.focus({
+      preventScroll: true
+    });
+
+    const cursorPosition = passwordInput.value.length;
+    passwordInput.setSelectionRange(cursorPosition, cursorPosition);
+  });
+});
 </script>
 
 </body>

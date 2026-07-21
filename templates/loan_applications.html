@@ -78,7 +78,6 @@
           <th>Customer</th>
           <th>Loan Amount</th>
           <th>Tenor</th>
-          <th>Interest</th>
           <th>Submitted</th>
           <th>Status</th>
           <th class="col-actions">Actions</th>
@@ -104,7 +103,6 @@
           </td>
           <td style="font-weight:500">Rp {{ loan.loan_amount|floatformat:0|intcomma }}</td>
           <td style="color:var(--text-secondary)">{{ loan.tenor }} mo.</td>
-          <td style="color:var(--text-secondary)">{{ loan.interest_rate }}%</td>
           <td style="color:var(--text-secondary)">{{ loan.created_at|date:"M j, Y" }}</td>
           <td>
             <span class="badge
@@ -134,7 +132,7 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="8">
+        <tr><td colspan="7">
           <div class="empty-state">
             <div class="empty-icon">
               <svg width="20" height="20" viewBox="0 0 16 16" fill="none">

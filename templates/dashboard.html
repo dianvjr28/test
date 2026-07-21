@@ -5,432 +5,141 @@
 {% block breadcrumb_current %}Dashboard Overview{% endblock %}
 
 {% block extra_style %}
-/* ── Dashboard-specific styles ────────────────────────── */
-.overview-label {
-  font-size: 18px; font-weight: 600; color: var(--text-primary);
-  letter-spacing: -0.02em;
-}
-.stat-card-dash {
-  background: var(--accent-light);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-lg);
-  padding: 22px 24px;
-  display: flex; flex-direction: column; gap: 6px;
-}
-.stat-card-dash .stat-label { font-size: 13px; color: var(--text-secondary); font-weight: 400; }
-.stat-card-dash .stat-value { font-size: 32px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.03em; line-height: 1; }
-.dash-row { display: grid; gap: 20px; }
-.dash-row-2 { grid-template-columns: 1fr 1fr; }
-.dash-row-3 { grid-template-columns: 2fr 1fr; }
-.chart-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-.chart-header {
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: space-between;
-}
-.chart-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
-.chart-body  { padding: 16px 20px; }
-.legend-dot  { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
-.legend-item { display: flex; align-items: center; font-size: 12.5px; color: var(--text-secondary); gap: 6px; }
-.legend-count { font-weight: 500; color: var(--text-primary); margin-left: auto; padding-left: 12px; }
-.table-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-.table-header {
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: space-between;
-}
-.table-search {
-  display: flex; align-items: center; gap: 7px;
-  background: var(--bg-subtle); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 5px 10px;
-}
-.table-search input {
-  border: none; background: transparent;
-  font-family: var(--font); font-size: 12.5px;
-  color: var(--text-primary); outline: none; width: 120px;
-}
-.slash-badge {
-  font-size: 10px; background: var(--bg-hover); border: 1px solid var(--border);
-  border-radius: 4px; padding: 1px 5px; color: var(--text-muted);
-}
-.officer-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 20px; border-bottom: 1px solid var(--border);
-  font-size: 13px;
-}
-.officer-row:last-child { border-bottom: none; }
-.officer-stat {
-  margin-left: auto; font-size: 12px; color: var(--text-muted);
-  display: flex; gap: 12px;
-}
+.overview-label { font-size:18px;font-weight:600;color:var(--text-primary);letter-spacing:-.02em; }
+.section-label { font-size:15px;font-weight:600;color:var(--text-primary);margin-bottom:-8px; }
+.section-caption { font-size:12.5px;color:var(--text-muted);margin-top:2px; }
+.stat-card-dash { background:var(--accent-light);border:1px solid var(--accent-border);border-radius:var(--radius-lg);padding:22px 24px;display:flex;flex-direction:column;gap:6px; }
+.stat-card-dash .stat-label { font-size:13px;color:var(--text-secondary);font-weight:400; }
+.stat-card-dash .stat-value { font-size:32px;font-weight:600;color:var(--text-primary);letter-spacing:-.03em;line-height:1; }
+.dash-row { display:grid;gap:20px; }
+.dash-row-2 { grid-template-columns:1fr 1fr; }
+.dash-row-3 { grid-template-columns:2fr 1fr; }
+.chart-card,.table-card,.analytics-card { background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden; }
+.chart-header,.table-header,.analytics-header { padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.chart-title { font-size:13.5px;font-weight:600;color:var(--text-primary); }
+.chart-body { padding:16px 20px; }
+.legend-dot { width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px; }
+.legend-item { display:flex;align-items:center;font-size:12.5px;color:var(--text-secondary);gap:6px; }
+.legend-count { font-weight:500;color:var(--text-primary);margin-left:auto;padding-left:12px; }
+.table-search { display:flex;align-items:center;gap:7px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 10px; }
+.table-search input { border:none;background:transparent;font-family:var(--font);font-size:12.5px;color:var(--text-primary);outline:none;width:120px; }
+.slash-badge { font-size:10px;background:var(--bg-hover);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--text-muted); }
+.process-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:18px 20px; }
+.process-stat { padding:15px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle); }
+.process-value { font-size:25px;font-weight:600;letter-spacing:-.03em;margin-top:5px; }
+.process-note { font-size:11.5px;color:var(--text-muted);margin-top:4px; }
+.stage-list { padding:0 20px 18px;display:flex;flex-direction:column;gap:14px; }
+.stage-row { display:grid;grid-template-columns:170px 1fr 64px;gap:12px;align-items:center; }
+.stage-name { font-size:12.5px;color:var(--text-secondary); }
+.stage-track { height:9px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:20px;overflow:hidden; }
+.stage-fill { height:100%;background:var(--accent);border-radius:20px; }
+.stage-value { text-align:right;font-size:12.5px;font-weight:600; }
+.bottleneck-box { margin:0 20px 18px;padding:12px 14px;border:1px solid var(--warning-border);background:var(--warning-light);border-radius:var(--radius-md);font-size:12.5px;color:var(--warning); }
+.activity-list { display:flex;flex-direction:column; }
+.activity-item { display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:start;padding:12px 18px;border-bottom:1px solid var(--border); }
+.activity-item:last-child { border-bottom:0; }
+.activity-icon { width:30px;height:30px;border-radius:50%;background:var(--accent-light);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600; }
+.activity-desc { font-size:12.5px;color:var(--text-primary); }
+.activity-meta { font-size:11.5px;color:var(--text-muted);margin-top:2px; }
+.activity-time { font-size:11.5px;color:var(--text-muted);white-space:nowrap; }
+.performance-table td,.performance-table th { white-space:nowrap; }
+.performance-table .officer-name { min-width:170px;white-space:normal; }
+@media (max-width:1100px) { .process-grid { grid-template-columns:1fr; }.stage-row { grid-template-columns:130px 1fr 58px; } }
+@media (max-width:980px) { .dash-row-2,.dash-row-3 { grid-template-columns:1fr; } }
 {% endblock %}
 
 {% block content %}
+<div class="page-header"><div><div class="overview-label">Overview</div></div></div>
 
-<!-- Header row -->
-<div class="page-header">
-  <div>
-    <div class="overview-label">Overview</div>
-  </div>
-  <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary)">
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5 1v2M11 1v2M2 6h12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-    Today
-    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </div>
-</div>
-
-<!-- ── STAT CARDS ──────────────────────────────────────────── -->
 <div class="stats-grid stats-grid-4">
-  <div class="stat-card-dash">
-    <div class="stat-label">Total Users</div>
-    <div class="stat-value">{{ stats.total_users }}</div>
-  </div>
-  <div class="stat-card-dash">
-    <div class="stat-label">Total Loan Applications</div>
-    <div class="stat-value">{{ stats.total_applications }}</div>
-  </div>
-  <div class="stat-card-dash">
-    <div class="stat-label">Active Loans</div>
-    <div class="stat-value">{{ stats.active_loans }}</div>
-  </div>
-  <div class="stat-card-dash">
-    <div class="stat-label">Overdue Loans</div>
-    <div class="stat-value">{{ stats.overdue_loans }}</div>
-  </div>
+  <div class="stat-card-dash"><div class="stat-label">Total Users</div><div class="stat-value">{{ stats.total_users }}</div></div>
+  <div class="stat-card-dash"><div class="stat-label">Total Loan Applications</div><div class="stat-value">{{ stats.total_applications }}</div></div>
+  <div class="stat-card-dash"><div class="stat-label">Active Loans</div><div class="stat-value">{{ stats.active_loans }}</div></div>
+  <div class="stat-card-dash"><div class="stat-label">Overdue Loans</div><div class="stat-value">{{ stats.overdue_loans }}</div></div>
 </div>
 
-{% if stats.pending_review > 0 %}
+{% if stats.pending_review > 0 and is_admin_dashboard %}
 <div style="background:var(--warning-light);border:1px solid var(--warning-border);border-radius:var(--radius-md);padding:11px 18px;display:flex;align-items:center;gap:10px;font-size:13.5px">
-  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" style="color:var(--warning);flex-shrink:0"><path d="M8 6v3M8 11v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7.134 2.5L1.5 12.5h13L8.866 2.5a1 1 0 0 0-1.732 0z" stroke="currentColor" stroke-width="1.3"/></svg>
   <span style="color:var(--warning)"><strong>{{ stats.pending_review }}</strong> loan application{{ stats.pending_review|pluralize }} pending review.</span>
   <a href="{% url 'loan_applications' %}?status=Pending" class="btn btn-sm btn-warning" style="margin-left:auto">Review Now</a>
 </div>
 {% endif %}
 
-<!-- ── CHARTS ROW ──────────────────────────────────────────── -->
 <div class="dash-row dash-row-3">
-
-  <!-- Line chart: Disbursement vs Collections -->
   <div class="chart-card">
-    <div class="chart-header">
-      <span class="chart-title">Loan Disbursement vs Collections</span>
-      <div style="display:flex;gap:14px">
-        <div class="legend-item"><span class="legend-dot" style="background:#1A1A18"></span>Collected</div>
-        <div class="legend-item"><span class="legend-dot" style="background:#BFCFFF"></span>Disbursed</div>
-      </div>
-    </div>
-    <div class="chart-body" style="padding:16px">
-      <canvas id="lineChart" height="160"></canvas>
-    </div>
+    <div class="chart-header"><span class="chart-title">Loan Disbursement vs Collections</span><div style="display:flex;gap:14px"><div class="legend-item"><span class="legend-dot" style="background:#1A1A18"></span>Collected</div><div class="legend-item"><span class="legend-dot" style="background:#BFCFFF"></span>Disbursed</div></div></div>
+    <div class="chart-body" style="padding:16px"><canvas id="lineChart" height="160"></canvas></div>
   </div>
-
-  <!-- Donut chart: Loan Status -->
   <div class="chart-card">
-    <div class="chart-header">
-      <span class="chart-title">Loan Status Chart</span>
-    </div>
-    <div class="chart-body" style="display:flex;align-items:center;gap:20px">
-      <div style="flex-shrink:0;width:110px;height:110px">
-        <canvas id="donutChart"></canvas>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:7px;flex:1">
-        {% for label, count in status_counts.items %}
-        <div class="legend-item">
-          <span class="legend-dot" style="background:
-            {% if label == 'Active' %}#16A34A
-            {% elif label == 'Pending' %}#D97706
-            {% elif label == 'Overdue' %}#DC2626
-            {% elif label == 'Cleared' %}#2563EB
-            {% else %}#9E9E96{% endif %}"></span>
-          {{ label }}
-          <span class="legend-count">{{ count }}</span>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
+    <div class="chart-header"><span class="chart-title">Loan Status Chart</span></div>
+    <div class="chart-body" style="display:flex;align-items:center;gap:20px"><div style="flex-shrink:0;width:110px;height:110px"><canvas id="donutChart"></canvas></div><div style="display:flex;flex-direction:column;gap:7px;flex:1">{% for label, count in status_counts.items %}<div class="legend-item"><span class="legend-dot" style="background:{% if label == 'Active' %}#16A34A{% elif label == 'Pending' %}#D97706{% elif label == 'Overdue' %}#DC2626{% elif label == 'Cleared' %}#2563EB{% else %}#9E9E96{% endif %}"></span>{{ label }}<span class="legend-count">{{ count }}</span></div>{% endfor %}</div></div>
   </div>
-
 </div>
 
-<!-- ── BOTTOM ROW: Recent Loans + Upcoming Dues ────────────── -->
+<div>
+  <div class="section-label">Business Process Analytics</div>
+</div>
+<div class="analytics-card">
+  <div class="analytics-header"><span class="chart-title">Loan Processing Time</span><span style="font-size:12px;color:var(--text-muted)">Based on completed workflow timestamps</span></div>
+  <div class="process-grid">
+    <div class="process-stat"><div class="stat-label">Average Total Processing</div><div class="process-value">{{ process_analytics.average_total_days }} days</div><div class="process-note">Submission to disbursement</div></div>
+    <div class="process-stat"><div class="stat-label">Review &amp; Approval</div><div class="process-value">{{ process_analytics.average_review_days }} days</div><div class="process-note">{{ process_analytics.review_sample_size }} reviewed application{{ process_analytics.review_sample_size|pluralize }}</div></div>
+    <div class="process-stat"><div class="stat-label">Finance Disbursement</div><div class="process-value">{{ process_analytics.average_disbursement_days }} days</div><div class="process-note">{{ process_analytics.disbursement_sample_size }} disbursed loan{{ process_analytics.disbursement_sample_size|pluralize }}</div></div>
+  </div>
+  <div class="stage-list">
+    <div class="stage-row"><div class="stage-name">Review &amp; Approval</div><div class="stage-track"><div class="stage-fill" style="width:{{ process_analytics.review_percentage }}%"></div></div><div class="stage-value">{{ process_analytics.review_percentage }}%</div></div>
+    <div class="stage-row"><div class="stage-name">Finance Disbursement</div><div class="stage-track"><div class="stage-fill" style="width:{{ process_analytics.disbursement_percentage }}%;background:var(--success)"></div></div><div class="stage-value">{{ process_analytics.disbursement_percentage }}%</div></div>
+  </div>
+  <div class="bottleneck-box"><strong>Primary bottleneck:</strong> {{ process_analytics.bottleneck_name }}{% if process_analytics.bottleneck_percentage %} ({{ process_analytics.bottleneck_percentage }}% of measured stage time){% endif %}.</div>
+</div>
+
 <div class="dash-row dash-row-2">
-
-  <!-- Recent Loan Applications -->
   <div class="table-card">
-    <div class="table-header">
-      <span class="chart-title">Recent Loan Application</span>
-      <div class="table-search">
-        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted)"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-        <input type="text" placeholder="Search" id="loan-search" oninput="filterLoans(this.value)">
-        <span class="slash-badge">/</span>
-      </div>
-    </div>
-    <div style="overflow-x:auto">
-      <table class="data-table" id="recent-loans-table">
-        <thead>
-          <tr>
-            <th>Loan ID</th>
-            <th>Customer Name</th>
-            <th>Marketing Officer</th>
-            <th>Loan Amount</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for loan in recent_loans %}
-          <tr onclick="window.location='{% url 'loan_detail' loan.pk %}'" style="cursor:pointer">
-            <td style="font-family:var(--font-mono);font-size:12px;font-weight:500">{{ loan.application_id }}</td>
-            <td>
-              <div class="user-cell">
-                <div class="cell-avatar {{ loan.customer.avatar_color }}" style="width:26px;height:26px;font-size:10px">{{ loan.customer.initials }}</div>
-                <span style="font-size:13px">{{ loan.customer.full_name }}</span>
-              </div>
-            </td>
-            <td>
-              {% if loan.customer.created_by %}
-              <div class="user-cell">
-                <div class="cell-avatar av-green" style="width:24px;height:24px;font-size:10px">
-                  {{ loan.customer.created_by.initials }}
-                </div>
-                <span style="font-size:13px;color:var(--text-secondary)">{{ loan.customer.created_by.get_full_name|default:loan.customer.created_by.username }}</span>
-              </div>
-              {% else %}
-              <span style="font-size:13px;color:var(--text-muted)">—</span>
-              {% endif %}
-            </td>
-            <td style="font-size:13px">Rp {{ loan.loan_amount|floatformat:0|intcomma }}</td>
-            <td>
-              <span class="badge
-                {% if loan.status == 'Pending' %}badge-pending
-                {% elif loan.status == 'Approved' %}badge-waiting
-                {% elif loan.status == 'Rejected' %}badge-rejected
-                {% elif loan.status == 'Active' %}badge-active
-                {% elif loan.status == 'Completed' %}badge-cleared
-                {% endif %}" style="font-size:11px">
-                {{ loan.get_status_display }}
-              </span>
-            </td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="5">
-            <div class="empty-state" style="padding:30px">
-              <div class="empty-title">No applications yet</div>
-            </div>
-          </td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% if recent_loans %}
-    <div style="padding:10px 20px;border-top:1px solid var(--border);text-align:right">
-      <a href="{% url 'loan_applications' %}" style="font-size:12.5px;color:var(--accent);text-decoration:none">View all applications →</a>
-    </div>
-    {% endif %}
+    <div class="table-header"><span class="chart-title">Recent Loan Application</span><div class="table-search"><input type="text" placeholder="Search" id="loan-search" oninput="filterLoans(this.value)"><span class="slash-badge">/</span></div></div>
+    <div style="overflow-x:auto"><table class="data-table" id="recent-loans-table"><thead><tr><th>Loan ID</th><th>Customer Name</th>{% if is_finance_dashboard %}<th>Finance Officer</th><th>Loan Disbursed</th>{% else %}<th>Marketing Officer</th><th>Loan Amount</th>{% endif %}<th>Status</th></tr></thead><tbody>
+      {% for loan in recent_loans %}{% if is_management_dashboard %}<tr onclick="window.location='{% url 'loan_detail' loan.pk %}'" style="cursor:pointer" title="Open loan application details">{% else %}<tr>{% endif %}
+        <td style="font-family:var(--font-mono);font-size:12px;font-weight:500">{{ loan.application_id }}</td>
+        <td><div class="user-cell"><div class="cell-avatar {{ loan.customer.avatar_color }}" style="width:26px;height:26px;font-size:10px">{{ loan.customer.initials }}</div><span style="font-size:13px">{{ loan.customer.full_name }}</span></div></td>
+        <td>{% if is_finance_dashboard %}{% if loan.dashboard_finance_officer %}<div class="user-cell"><div class="cell-avatar av-blue" style="width:24px;height:24px;font-size:10px">{{ loan.dashboard_finance_officer.initials }}</div><span style="font-size:13px;color:var(--text-secondary)">{{ loan.dashboard_finance_officer.get_full_name|default:loan.dashboard_finance_officer.username }}</span></div>{% else %}<span style="font-size:13px;color:var(--text-muted)">Not disbursed</span>{% endif %}{% else %}{% if loan.customer.created_by %}<div class="user-cell"><div class="cell-avatar av-green" style="width:24px;height:24px;font-size:10px">{{ loan.customer.created_by.initials }}</div><span style="font-size:13px;color:var(--text-secondary)">{{ loan.customer.created_by.get_full_name|default:loan.customer.created_by.username }}</span></div>{% else %}<span style="font-size:13px;color:var(--text-muted)">—</span>{% endif %}{% endif %}</td>
+        <td style="font-size:13px">{% if is_finance_dashboard %}{% if loan.dashboard_finance_officer %}Rp {{ loan.dashboard_disbursed_amount|floatformat:0|intcomma }}{% else %}<span style="color:var(--text-muted)">—</span>{% endif %}{% else %}Rp {{ loan.loan_amount|floatformat:0|intcomma }}{% endif %}</td>
+        <td><span class="badge {% if loan.status == 'Pending' %}badge-pending{% elif loan.status == 'Approved' %}badge-waiting{% elif loan.status == 'Rejected' %}badge-rejected{% elif loan.status == 'Active' %}badge-active{% elif loan.status == 'Completed' %}badge-cleared{% endif %}" style="font-size:11px">{{ loan.get_status_display }}</span></td>
+      </tr>{% empty %}<tr><td colspan="5"><div class="empty-state" style="padding:30px"><div class="empty-title">No applications yet</div></div></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if recent_loans and is_management_dashboard %}<div style="padding:10px 20px;border-top:1px solid var(--border);text-align:right"><a href="{% url 'loan_applications' %}" style="font-size:12.5px;color:var(--accent);text-decoration:none">View all applications →</a></div>{% endif %}
   </div>
-
-  <!-- Right column: Upcoming Due Dates + Marketing Officers -->
   <div style="display:flex;flex-direction:column;gap:20px">
-
-    <!-- Upcoming Due Dates -->
-    <div class="table-card">
-      <div class="table-header">
-        <span class="chart-title">Upcoming Due Dates</span>
-        <div class="table-search">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted)"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-          <input type="text" placeholder="Search" id="dues-search" oninput="filterDues(this.value)" style="border:none;background:transparent;font-family:var(--font);font-size:12.5px;color:var(--text-primary);outline:none;width:80px">
-          <span class="slash-badge">/</span>
-        </div>
-      </div>
-      <table class="data-table" id="upcoming-dues-table">
-        <thead>
-          <tr>
-            <th>Loan ID</th>
-            <th>Customer Name</th>
-            <th>Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for inst in upcoming_installments %}
-          <tr>
-            <td style="font-family:var(--font-mono);font-size:12px">
-              {{ inst.loan.application_id }}
-              <div style="font-size:11px;color:var(--text-muted)">{{ inst.due_date|date:"j/n/Y" }}</div>
-            </td>
-            <td style="font-size:13px">{{ inst.loan.customer.full_name }}</td>
-            <td style="font-size:13px">Rp {{ inst.installment_amount|floatformat:0|intcomma }}</td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="3">
-            <div class="empty-state" style="padding:20px">
-              <div class="empty-title" style="font-size:13px">No upcoming dues</div>
-            </div>
-          </td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Marketing Officers -->
-    <div class="table-card">
-      <div class="table-header">
-        <span class="chart-title">Marketing Officers</span>
-        <span style="font-size:12px;color:var(--text-muted)">{{ marketing_officers|length }} active</span>
-      </div>
-      <div>
-        {% for officer in marketing_officers %}
-        <div class="officer-row">
-          <div class="cell-avatar av-green" style="width:28px;height:28px;font-size:10px;flex-shrink:0">
-            {{ officer.initials }}
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-              {{ officer.get_full_name|default:officer.username }}
-            </div>
-            <div style="font-size:11.5px;color:var(--text-muted)">{{ officer.email }}</div>
-          </div>
-          <div class="officer-stat">
-            <div style="text-align:right">
-              <div style="font-size:13px;font-weight:500;color:var(--text-primary)">{{ officer.customer_count }}</div>
-              <div style="font-size:11px;color:var(--text-muted)">customer{{ officer.customer_count|pluralize }}</div>
-            </div>
-          </div>
-        </div>
-        {% empty %}
-        <div class="empty-state" style="padding:24px">
-          <div class="empty-title" style="font-size:13px">No marketing officers yet</div>
-          <div class="empty-sub">Add users with the Marketing role</div>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-
+    <div class="table-card"><div class="table-header"><span class="chart-title">Upcoming Due Dates</span><div class="table-search"><input type="text" placeholder="Search" id="dues-search" oninput="filterDues(this.value)"><span class="slash-badge">/</span></div></div><table class="data-table" id="upcoming-dues-table"><thead><tr><th>Loan ID</th><th>Customer Name</th><th>Amount</th></tr></thead><tbody>{% for inst in upcoming_installments %}<tr><td style="font-family:var(--font-mono);font-size:12px">{{ inst.loan.application_id }}<div style="font-size:11px;color:var(--text-muted)">{{ inst.due_date|date:"j/n/Y" }}</div></td><td style="font-size:13px">{{ inst.loan.customer.full_name }}</td><td style="font-size:13px">Rp {{ inst.installment_amount|floatformat:0|intcomma }}</td></tr>{% empty %}<tr><td colspan="3"><div class="empty-state" style="padding:20px"><div class="empty-title" style="font-size:13px">No upcoming dues</div></div></td></tr>{% endfor %}</tbody></table></div>
   </div>
 </div>
 
-{% endblock %}
+{% if is_management_dashboard %}
+<div><div class="section-label">Marketing Performance Analytics</div></div>
+<div class="table-card">
+  <div class="table-header"><span class="chart-title">Marketing Officers</span><span style="font-size:12px;color:var(--text-muted)">{{ marketing_performance|length }} active</span></div>
+  <div style="overflow-x:auto"><table class="data-table performance-table"><thead><tr><th>Officer</th><th>Customers</th><th>Applications</th><th>Approval Rate</th><th>Active</th><th>Completed</th><th>Avg Processing</th><th>Documents</th><th>Assessment</th></tr></thead><tbody>
+    {% for row in marketing_performance %}<tr><td class="officer-name"><div class="user-cell"><div class="cell-avatar av-green">{{ row.officer.initials }}</div><div><div class="cell-name">{{ row.officer.get_full_name|default:row.officer.username }}</div><div class="cell-sub">{{ row.officer.email }}</div></div></div></td><td>{{ row.customer_count }}</td><td>{{ row.application_count }}</td><td>{{ row.approval_rate }}%</td><td>{{ row.active_count }}</td><td>{{ row.completed_count }}</td><td>{{ row.average_processing_days }} days</td><td>{{ row.document_completeness_rate }}%</td><td><span class="badge {{ row.performance_class }}">{{ row.performance_label }}</span></td></tr>{% empty %}<tr><td colspan="9"><div class="empty-state" style="padding:28px"><div class="empty-title">No Marketing Officer data available</div></div></td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
 
+<div><div class="section-label">System Monitoring</div></div>
+<div class="table-card">
+  <div class="table-header"><span class="chart-title">Recent System Activity</span><a href="{% url 'audit_log' %}" style="font-size:12.5px;color:var(--accent);text-decoration:none">View full audit log →</a></div>
+  <div class="activity-list">{% for log in recent_management_activity %}<div class="activity-item"><div class="activity-icon">{{ log.actor.initials|default:"SY" }}</div><div><div class="activity-desc">{{ log.description }}</div><div class="activity-meta">{% if log.actor %}{{ log.actor.get_full_name|default:log.actor.username }}{% else %}System{% endif %} · {{ log.module }} · {{ log.get_action_display }}</div></div><div class="activity-time">{{ log.created_at|date:"M j, H:i" }}</div></div>{% empty %}<div class="empty-state" style="padding:28px"><div class="empty-title">No system activity recorded yet</div></div>{% endfor %}</div>
+</div>
+{% endif %}
+{% endblock %}
 
 {% block extra_js %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
-const labels    = {{ chart_labels|safe }};
+const labels = {{ chart_labels|safe }};
 const disbursed = {{ chart_disbursed|safe }};
 const collected = {{ chart_collected|safe }};
-
-// ── Line chart ───────────────────────────────────────────────
-const lineCtx = document.getElementById('lineChart').getContext('2d');
-new Chart(lineCtx, {
-  type: 'line',
-  data: {
-    labels,
-    datasets: [
-      {
-        label: 'Collected',
-        data: collected,
-        borderColor: '#1A1A18',
-        backgroundColor: 'rgba(26,26,24,0.05)',
-        borderWidth: 2,
-        pointRadius: 3,
-        pointBackgroundColor: '#1A1A18',
-        tension: 0.4,
-        fill: true,
-      },
-      {
-        label: 'Disbursed',
-        data: disbursed,
-        borderColor: '#BFCFFF',
-        backgroundColor: 'rgba(191,207,255,0.12)',
-        borderWidth: 2,
-        pointRadius: 3,
-        pointBackgroundColor: '#BFCFFF',
-        borderDash: [5, 4],
-        tension: 0.4,
-        fill: true,
-      },
-    ],
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: true,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: {
-        grid: { color: 'rgba(0,0,0,0.04)' },
-        ticks: { font: { family: 'DM Sans', size: 11 }, color: '#9E9E96' },
-      },
-      y: {
-        grid: { color: 'rgba(0,0,0,0.04)' },
-        ticks: {
-          font: { family: 'DM Sans', size: 11 }, color: '#9E9E96',
-          callback: v => v >= 1000000 ? (v/1000000).toFixed(0)+'M' : v >= 1000 ? (v/1000).toFixed(0)+'K' : v,
-        },
-        beginAtZero: true,
-      },
-    },
-  },
-});
-
-// ── Donut chart ──────────────────────────────────────────────
-const donutCtx = document.getElementById('donutChart').getContext('2d');
-const donutData = [
-  {{ status_counts.Active }},
-  {{ status_counts.Pending }},
-  {{ status_counts.Overdue }},
-  {{ status_counts.Cleared }},
-  {{ status_counts.Rejected }},
-];
-new Chart(donutCtx, {
-  type: 'doughnut',
-  data: {
-    labels: ['Active', 'Pending', 'Overdue', 'Cleared', 'Rejected'],
-    datasets: [{
-      data: donutData,
-      backgroundColor: ['#16A34A', '#D97706', '#DC2626', '#2563EB', '#9E9E96'],
-      borderWidth: 0,
-      hoverOffset: 4,
-    }],
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: true,
-    cutout: '70%',
-    plugins: { legend: { display: false }, tooltip: {
-      callbacks: {
-        label: ctx => ` ${ctx.label}: ${ctx.parsed}`
-      }
-    }},
-  },
-});
-
-// ── Recent loans search ──────────────────────────────────────
-function filterLoans(query) {
-  const q = query.toLowerCase();
-  document.querySelectorAll('#recent-loans-table tbody tr').forEach(row => {
-    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
-  });
-}
-
-// ── Upcoming due dates search ─────────────────────────────────
-function filterDues(query) {
-  const q = query.toLowerCase();
-  document.querySelectorAll('#upcoming-dues-table tbody tr').forEach(row => {
-    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
-  });
-}
-
-// ── Django messages ──────────────────────────────────────────
-{% if messages %}{% for m in messages %}
-showToast("{{ m }}", "{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");
-{% endfor %}{% endif %}
+new Chart(document.getElementById('lineChart').getContext('2d'), {type:'line',data:{labels,datasets:[{label:'Collected',data:collected,borderColor:'#1A1A18',backgroundColor:'rgba(26,26,24,.05)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#1A1A18',tension:.4,fill:true},{label:'Disbursed',data:disbursed,borderColor:'#BFCFFF',backgroundColor:'rgba(191,207,255,.12)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#BFCFFF',borderDash:[5,4],tension:.4,fill:true}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:context=>`${context.dataset.label}: Rp ${Number(context.raw).toLocaleString('id-ID')}`}}},scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{family:'DM Sans',size:11,weight:'500'},color:'#666',maxRotation:0,minRotation:0,autoSkip:false}},y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{family:'DM Sans',size:11},color:'#9E9E96',callback:value=>`Rp ${Number(value).toLocaleString('id-ID')}`},beginAtZero:true}}}});
+const donutData=[{{ status_counts.Active }},{{ status_counts.Pending }},{{ status_counts.Overdue }},{{ status_counts.Cleared }},{{ status_counts.Rejected }}];
+new Chart(document.getElementById('donutChart').getContext('2d'),{type:'doughnut',data:{labels:['Active','Pending','Overdue','Cleared','Rejected'],datasets:[{data:donutData,backgroundColor:['#16A34A','#D97706','#DC2626','#2563EB','#9E9E96'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:true,cutout:'70%',plugins:{legend:{display:false},tooltip:{callbacks:{label:context=>`${context.label}: ${context.parsed} loan${context.parsed===1?'':'s'}`}}}}});
+function filterLoans(query){const q=query.toLowerCase();document.querySelectorAll('#recent-loans-table tbody tr').forEach(row=>{row.style.display=row.textContent.toLowerCase().includes(q)?'':'none';});}
+function filterDues(query){const q=query.toLowerCase();document.querySelectorAll('#upcoming-dues-table tbody tr').forEach(row=>{row.style.display=row.textContent.toLowerCase().includes(q)?'':'none';});}
+{% if messages %}{% for m in messages %}showToast("{{ m|escapejs }}","{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");{% endfor %}{% endif %}
 </script>
 {% endblock %}

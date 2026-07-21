@@ -617,6 +617,89 @@
       </div>
     </div>
 
+    <div class="nav-group {% block nav_admin_customers_group %}{% endblock %}" id="group-admin-customers">
+      <div class="nav-group-header {% block nav_admin_customers %}{% endblock %}" onclick="toggleGroup('group-admin-customers')">
+        <span class="nav-chevron">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <path d="M3 2l4 3-4 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="nav-icon">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none">
+            <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M1.5 13.5C1.5 11.015 3.515 9 6 9s4.5 2.015 4.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M11 7.5c1.657 0 3 1.343 3 3v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </span>
+        Customer Oversight
+      </div>
+      <div class="nav-sub">
+        <a class="nav-sub-item {% block nav_admin_customers_list %}{% endblock %}" href="{% url 'admin_customer_management' %}">
+          All Customers
+        </a>
+      </div>
+    </div>
+
+    <div class="nav-group {% block nav_banks_group %}{% endblock %}" id="group-banks">
+    <div class="nav-group-header {% block nav_banks %}{% endblock %}"
+            onclick="toggleGroup('group-banks')">
+            <span class="nav-chevron">
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                    <path d="M3 2l4 3-4 3"
+                          stroke="currentColor"
+                          stroke-width="1.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <span class="nav-icon">
+                <svg width="17" height="17" viewBox="0 0 16 16" fill="none">
+                    <rect x="1.5" y="3"
+                          width="13"
+                          height="10"
+                          rx="1.5"
+                          stroke="currentColor"
+                          stroke-width="1.3"/>
+                    <path d="M1.5 6.5h13"
+                          stroke="currentColor"
+                          stroke-width="1.2"/>
+                    <circle cx="5"
+                            cy="10"
+                            r="1"
+                            fill="currentColor"/>
+                </svg>
+            </span>
+            Bank Management
+        </div>
+        <div class="nav-sub">
+            <a
+                class="nav-sub-item {% block nav_banks_list %}{% endblock %}"
+                href="{% url 'bank_management' %}">
+                Bank List
+            </a>
+        </div>
+    </div>
+
+    <div class="nav-group {% block nav_audit_group %}{% endblock %}" id="group-audit">
+      <div class="nav-group-header {% block nav_audit %}{% endblock %}" onclick="toggleGroup('group-audit')">
+        <span class="nav-chevron">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <path d="M3 2l4 3-4 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="nav-icon">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M8 4.5V8l2.5 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </span>
+        Audit Log
+      </div>
+      <div class="nav-sub">
+        <a class="nav-sub-item {% block nav_audit_list %}{% endblock %}" href="{% url 'audit_log' %}">Activity History</a>
+      </div>
+    </div>
+
     {% endif %}{# end administration #}
 
     {# ── MARKETING ONLY ───────────────────────────────────────── #}

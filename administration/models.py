@@ -345,3 +345,55 @@ class Payment(models.Model):
 
     def __str__(self):
         return f'Payment #{self.pk} for Installment #{self.installment_id}'
+
+
+# ── Audit Log ─────────────────────────────────────────────────────────────────
+class AuditLog(models.Model):
+    """Central record of significant actions performed across LMS modules."""
+
+    ACTION_CREATE = 'CREATE'
+    ACTION_UPDATE = 'UPDATE'
+    ACTION_APPROVE = 'APPROVE'
+    ACTION_REJECT = 'REJECT'
+    ACTION_ACTIVATE = 'ACTIVATE'
+    ACTION_DEACTIVATE = 'DEACTIVATE'
+    ACTION_DISBURSE = 'DISBURSE'
+    ACTION_VERIFY = 'VERIFY'
+    ACTION_COMPLETE = 'COMPLETE'
+    ACTION_UPLOAD = 'UPLOAD'
+
+    ACTION_CHOICES = [
+        (ACTION_CREATE, 'Created'),
+        (ACTION_UPDATE, 'Updated'),
+        (ACTION_APPROVE, 'Approved'),
+        (ACTION_REJECT, 'Rejected'),
+        (ACTION_ACTIVATE, 'Activated'),
+        (ACTION_DEACTIVATE, 'Deactivated'),
+        (ACTION_DISBURSE, 'Disbursed'),
+        (ACTION_VERIFY, 'Verified'),
+        (ACTION_COMPLETE, 'Completed'),
+        (ACTION_UPLOAD, 'Uploaded'),
+    ]
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='audit_logs',
+    )
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES)
+    module = models.CharField(max_length=50)
+    object_type = models.CharField(max_length=50, blank=True)
+    object_id = models.CharField(max_length=100, blank=True)
+    description = models.TextField()
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'AuditLog'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        actor_name = self.actor.username if self.actor else 'System'
+        return f'{actor_name} — {self.action} — {self.module}'
