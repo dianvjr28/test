@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block nav_users %}active{% endblock %}
+{% block nav_users_group %}open{% endblock %}
+{% block nav_users_list %}active{% endblock %}
+{% block breadcrumb_current %}User Management{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+  <div>
+    <h1 class="page-title">User Management</h1>
+    <p class="page-subtitle">Manage system users, roles, and access permissions</p>
+  </div>
+  <a href="{% url 'user_management' %}?modal=add" class="btn btn-primary">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+      <path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    Add User
+  </a>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid stats-grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Total Users</div>
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-note">All system accounts</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Users</div>
+    <div class="stat-value" style="color:var(--success)">{{ stats.active }}</div>
+    <div class="stat-note"><span class="stat-dot" style="background:var(--success)"></span>Currently enabled</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Inactive Users</div>
+    <div class="stat-value" style="color:var(--text-muted)">{{ stats.inactive }}</div>
+    <div class="stat-note"><span class="stat-dot" style="background:var(--border-mid)"></span>Deactivated accounts</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Roles</div>
+    <div class="stat-value">4</div>
+    <div class="stat-note">Admin · Marketing · Finance · CEO</div>
+  </div>
+</div>
+
+<!-- Table Card -->
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <form method="get" class="toolbar-left" id="filter-form">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+            <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <input type="text" name="q" placeholder="Search by name or email…" value="{{ q }}">
+        </div>
+        <select class="filter-select" name="role" onchange="this.form.submit()">
+          <option value="">All Roles</option>
+          <option value="administration" {% if role == 'administration' %}selected{% endif %}>Administration</option>
+          <option value="marketing"      {% if role == 'marketing'      %}selected{% endif %}>Marketing</option>
+          <option value="finance"        {% if role == 'finance'        %}selected{% endif %}>Finance</option>
+          <option value="ceo"            {% if role == 'ceo'            %}selected{% endif %}>CEO</option>
+        </select>
+        <select class="filter-select" name="status" onchange="this.form.submit()">
+          <option value="">All Status</option>
+          <option value="active"   {% if status == 'active'   %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+        <button type="submit" class="btn btn-sm">Search</button>
+      </form>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Phone</th>
+          <th>Date Joined</th>
+          <th>Last Login</th>
+          <th class="col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div class="cell-avatar {{ user.avatar_color }}">{{ user.initials }}</div>
+              <div>
+                <div class="cell-name">{{ user.get_full_name|default:user.username }}</div>
+                <div class="cell-sub">{{ user.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge
+              {% if user.role == 'administration' %}badge-admin
+              {% elif user.role == 'marketing' %}badge-marketing
+              {% elif user.role == 'finance' %}badge-finance
+              {% elif user.role == 'ceo' %}badge-pending
+              {% else %}badge-inactive{% endif %}">
+              {{ user.get_role_display }}
+            </span>
+          </td>
+          <td>
+            <span class="badge {% if user.is_active %}badge-active{% else %}badge-inactive{% endif %}">
+              <span class="badge-dot" style="background:{% if user.is_active %}var(--success){% else %}var(--border-mid){% endif %}"></span>
+              {% if user.is_active %}Active{% else %}Inactive{% endif %}
+            </span>
+          </td>
+          <td style="color:var(--text-secondary)">{{ user.phone|default:"—" }}</td>
+          <td style="color:var(--text-secondary)">{{ user.date_joined|date:"M d, Y" }}</td>
+          <td style="color:var(--text-secondary)">
+            {% if user.last_login %}{{ user.last_login|timesince }} ago{% else %}Never{% endif %}
+          </td>
+          <td>
+            <div class="action-group">
+              <a href="{% url 'user_management' %}?edit={{ user.id }}" class="btn btn-sm btn-ghost">Edit</a>
+              {% if user.is_active %}
+              <button class="btn btn-sm btn-danger"
+                onclick="openConfirm({{ user.id }}, '{{ user.get_full_name|default:user.username }}', true)">
+                Deactivate
+              </button>
+              {% else %}
+              <button class="btn btn-sm btn-success"
+                onclick="openConfirm({{ user.id }}, '{{ user.get_full_name|default:user.username }}', false)">
+                Activate
+              </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
+                <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.3"/>
+                <path d="M1.5 13.5C1.5 11.015 3.515 9 6 9s4.5 2.015 4.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="empty-title">No users found</div>
+            <div class="empty-sub">Try adjusting your filters or add a new user</div>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if users.has_other_pages %}
+  <div class="pagination">
+    <div class="pag-info">
+      Showing {{ users.start_index }}–{{ users.end_index }} of {{ users.paginator.count }} users
+    </div>
+    <div class="pag-btns">
+      {% if users.has_previous %}
+        <a class="pag-btn" href="?page={{ users.previous_page_number }}&q={{ q }}&role={{ role }}&status={{ status }}">‹</a>
+      {% else %}
+        <span class="pag-btn" style="opacity:.4;cursor:not-allowed">‹</span>
+      {% endif %}
+      {% for num in users.paginator.page_range %}
+        {% if num == users.number %}
+          <span class="pag-btn active">{{ num }}</span>
+        {% else %}
+          <a class="pag-btn" href="?page={{ num }}&q={{ q }}&role={{ role }}&status={{ status }}">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if users.has_next %}
+        <a class="pag-btn" href="?page={{ users.next_page_number }}&q={{ q }}&role={{ role }}&status={{ status }}">›</a>
+      {% else %}
+        <span class="pag-btn" style="opacity:.4;cursor:not-allowed">›</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+
+<!-- ── ADD / EDIT USER MODAL ─────────────────────────────── -->
+<div class="modal-overlay {% if modal_open %}open{% endif %}" id="user-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">
+          {% if modal_mode == "edit" %}Edit User{% else %}Add New User{% endif %}
+        </div>
+        <div class="modal-subtitle">
+          {% if modal_mode == "edit" %}
+            Editing account for <strong>{{ editing_user.get_full_name|default:editing_user.username }}</strong>
+          {% else %}
+            Fill in the details below to create a new system account
+          {% endif %}
+        </div>
+      </div>
+      <a class="modal-close" href="{% url 'user_management' %}">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+          <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </a>
+    </div>
+
+    <form method="post" action="{% url 'user_management' %}">
+      {% csrf_token %}
+
+      {% if modal_mode == "edit" %}
+        <input type="hidden" name="action"  value="update">
+        <input type="hidden" name="user_id" value="{{ editing_user.id }}">
+      {% else %}
+        <input type="hidden" name="action" value="create">
+      {% endif %}
+
+      <div class="modal-body">
+        {% with form=edit_form|default:create_form %}
+
+        <!-- Name row -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name <span class="required">*</span></label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}
+            <div style="color:var(--danger);font-size:12px;margin-top:3px">{{ form.first_name.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            {{ form.last_name }}
+          </div>
+        </div>
+
+        <!-- Username + Email -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Username <span class="required">*</span></label>
+            {{ form.username }}
+            {% if form.username.errors %}
+            <div style="color:var(--danger);font-size:12px;margin-top:3px">{{ form.username.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email <span class="required">*</span></label>
+            {{ form.email }}
+            {% if form.email.errors %}
+            <div style="color:var(--danger);font-size:12px;margin-top:3px">{{ form.email.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Phone -->
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          {{ form.phone }}
+        </div>
+
+        <!-- Address -->
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          {{ form.address }}
+        </div>
+
+        <!-- Role + Status -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Role <span class="required">*</span></label>
+            {{ form.role }}
+            {% if form.role.errors %}
+            <div style="color:var(--danger);font-size:12px;margin-top:3px">{{ form.role.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Account Status</label>
+            {{ form.is_active }}
+          </div>
+        </div>
+
+        <!-- Password — only on create -->
+        {% if modal_mode != "edit" %}
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Password <span class="required">*</span></label>
+            {{ form.password1 }}
+            {% if form.password1.errors %}
+            <div style="color:var(--danger);font-size:12px;margin-top:3px">{{ form.password1.errors|join:", " }}</div>
+            {% endif %}
+            <div class="form-hint">Min. 8 characters.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password <span class="required">*</span></label>
+            {{ form.password2 }}
+            {% if form.password2.errors %}
+            <div style="color:var(--danger);font-size:12px;margin-top:3px">{{ form.password2.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Non-field errors -->
+        {% if form.non_field_errors %}
+        <div style="color:var(--danger);font-size:12.5px;background:var(--danger-light);border:1px solid var(--danger-border);padding:10px 14px;border-radius:var(--radius-sm)">
+          {{ form.non_field_errors|join:", " }}
+        </div>
+        {% endif %}
+
+        {% endwith %}
+      </div>
+
+      <div class="modal-footer">
+        <a href="{% url 'user_management' %}" class="btn">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          {% if modal_mode == "edit" %}Save Changes{% else %}Create User{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ── DEACTIVATE / ACTIVATE CONFIRM ─────────────────────── -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirm-icon">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+        <path d="M8 6v3M8 11v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M7.134 2.5L1.5 12.5h13L8.866 2.5a1 1 0 0 0-1.732 0z" stroke="currentColor" stroke-width="1.3"/>
+      </svg>
+    </div>
+    <div class="confirm-title" id="confirm-title">Deactivate user?</div>
+    <div class="confirm-body"  id="confirm-body"></div>
+    <div class="confirm-btns">
+      <button class="btn" onclick="document.getElementById('confirm-overlay').classList.remove('open')">Cancel</button>
+      <button class="btn" id="confirm-btn" onclick="submitToggle()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+let _toggleUserId = null;
+
+function openConfirm(id, name, isActive) {
+  _toggleUserId = id;
+  const icon = document.getElementById('confirm-icon');
+  const btn  = document.getElementById('confirm-btn');
+
+  if (isActive) {
+    icon.className = 'confirm-icon confirm-icon-danger';
+    document.getElementById('confirm-title').textContent = 'Deactivate user?';
+    document.getElementById('confirm-body').innerHTML =
+      `This will revoke <strong>${name}</strong>'s access to the system. You can reactivate them anytime.`;
+    btn.className   = 'btn btn-danger';
+    btn.textContent = 'Deactivate';
+  } else {
+    icon.className = 'confirm-icon confirm-icon-success';
+    document.getElementById('confirm-title').textContent = 'Activate user?';
+    document.getElementById('confirm-body').innerHTML =
+      `This will restore <strong>${name}</strong>'s access to the system.`;
+    btn.className   = 'btn btn-primary';
+    btn.textContent = 'Activate';
+  }
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+
+function submitToggle() {
+  fetch(`/users/${_toggleUserId}/toggle/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    body: JSON.stringify({}),
+  })
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById('confirm-overlay').classList.remove('open');
+    if (data.success) {
+      showToast(data.message, 'ok');
+      setTimeout(() => window.location.reload(), 900);
+    } else {
+      showToast(data.error || 'Something went wrong', 'err');
+    }
+  });
+}
+
+{% if messages %}
+{% for message in messages %}
+showToast("{{ message }}", "{% if message.tags == 'error' %}err{% elif message.tags == 'warning' %}warn{% else %}ok{% endif %}");
+{% endfor %}
+{% endif %}
+</script>
+{% endblock %}

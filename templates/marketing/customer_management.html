@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+{% block title %}Customer Management{% endblock %}
+{% block nav_marketing %}active{% endblock %}
+{% block nav_marketing_group %}open{% endblock %}
+{% block nav_customers %}active{% endblock %}
+{% block breadcrumb_current %}Customer Management{% endblock %}
+
+{% block extra_style %}
+<style>
+  /* Symmetrical, evenly-spaced customer table */
+  #customer-table { table-layout: fixed; }
+  #customer-table col.col-customer { width: 24%; }
+  #customer-table col.col-nik      { width: 13%; }
+  #customer-table col.col-phone    { width: 11%; }
+  #customer-table col.col-occ      { width: 12%; }
+  #customer-table col.col-bank     { width: 15%; }
+  #customer-table col.col-reg      { width: 13%; }
+  #customer-table col.col-actions  { width: 12%; }
+  #customer-table th { white-space: nowrap; }
+  #customer-table td.col-actions { overflow: visible; white-space: nowrap; }
+  #customer-table td.cell-wrap { white-space: normal; overflow: hidden; }
+
+  .search-results {
+    margin-top: 8px; border: 1px solid var(--border); border-radius: 8px;
+    max-height: 220px; overflow-y: auto; display: none;
+    background: var(--bg-surface); position: relative; z-index: 20;
+  }
+  .search-result-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--border); }
+  .search-result-item:hover { background: var(--bg-hover); }
+  .search-result-title { font-weight: 600; font-size: 13px; }
+  .search-result-meta { font-size: 12px; color: var(--text-muted); }
+  #id_bank { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Customer Management</h1>
+    <p class="page-subtitle">Register and manage customer master data</p>
+  </div>
+  <a href="{% url 'marketing:customer_management' %}?modal=add" class="btn btn-primary">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    Add Customer
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <form method="get" class="toolbar-left" id="customer-search-form">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <input type="text" name="q" id="q-input" placeholder="Search name, phone, email, business…" value="{{ q }}" autocomplete="off">
+        </div>
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0"><rect x="2" y="4" width="12" height="8" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M5 7h6M5 9.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <input type="text" name="nik" id="nik-input" placeholder="Search by NIK…" value="{{ q_nik }}" autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-sm">Search</button>
+      </form>
+    </div>
+    <div id="customer-count" style="font-size:12.5px;color:var(--text-muted)">{{ customers.paginator.count }} customer{{ customers.paginator.count|pluralize }}</div>
+  </div>
+
+  <div id="customer-table-wrap">
+    <div style="overflow-x:auto">
+      <table class="data-table" id="customer-table">
+        <colgroup>
+          <col class="col-customer"><col class="col-nik"><col class="col-phone">
+          <col class="col-occ"><col class="col-bank"><col class="col-reg"><col class="col-actions">
+        </colgroup>
+        <thead><tr><th>Customer</th><th>NIK</th><th>Phone</th><th>Occupation</th><th>Bank Account</th><th>Registered By</th><th class="col-actions">Actions</th></tr></thead>
+        <tbody>
+          {% for c in customers %}
+          <tr>
+            <td class="cell-wrap">
+              <div class="user-cell">
+                <div class="cell-avatar {{ c.avatar_color }}">{{ c.initials }}</div>
+                <div style="min-width:0">
+                  <div class="cell-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.full_name }}</div>
+                  <div class="cell-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.email|default:"—" }}</div>
+                </div>
+              </div>
+            </td>
+            <td style="font-family:var(--font-mono);font-size:12.5px">{{ c.customer_nik }}</td>
+            <td style="color:var(--text-secondary)">{{ c.phone|default:"—" }}</td>
+            <td style="color:var(--text-secondary)">
+              {% if c.current_job == 'UMKM' %}<span class="badge badge-pending">UMKM</span>
+              {% elif c.current_job == 'Office Worker' %}<span class="badge badge-active">Office Worker</span>
+              {% else %}{{ c.current_job|default:"—" }}{% endif %}
+              {% if c.business_name %}<div class="cell-sub" style="margin-top:3px">{{ c.business_name }}</div>{% endif %}
+            </td>
+            <td class="cell-wrap" style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary)">
+              {{ c.bank.name|default:"—" }}{% if c.bank_account_number %} · {{ c.bank_account_number }}{% endif %}
+            </td>
+            <td>
+              {% if c.created_by %}
+              <div class="user-cell">
+                <div class="cell-avatar av-green" style="width:24px;height:24px;font-size:10px;flex-shrink:0">
+                  {{ c.created_by.initials }}
+                </div>
+                <div style="font-size:13px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                  {{ c.created_by.get_full_name|default:c.created_by.username }}
+                </div>
+              </div>
+              {% else %}
+              <span class="badge badge-inactive" style="font-size:11px">Untracked</span>
+              {% endif %}
+            </td>
+            <td class="col-actions">
+              <div class="action-group">
+                <a href="{% url 'marketing:customer_management' %}?edit={{ c.customer_nik }}" class="btn btn-sm btn-ghost">Edit</a>
+                <a href="{% url 'marketing:loan_application' %}?customer={{ c.customer_nik }}" class="btn btn-sm btn-primary">Apply</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7"><div class="empty-state"><div class="empty-title">No customers yet</div><div class="empty-sub">Add your first customer to get started</div></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if customers.has_other_pages %}
+    <div class="pagination">
+      <div class="pag-info">Showing {{ customers.start_index }}–{{ customers.end_index }} of {{ customers.paginator.count }}</div>
+      <div class="pag-btns">
+        {% if customers.has_previous %}<a class="pag-btn" href="?page={{ customers.previous_page_number }}&q={{ q }}&nik={{ q_nik }}">‹</a>{% else %}<span class="pag-btn" style="opacity:.4">‹</span>{% endif %}
+        {% for num in customers.paginator.page_range %}{% if num == customers.number %}<span class="pag-btn active">{{ num }}</span>{% else %}<a class="pag-btn" href="?page={{ num }}&q={{ q }}&nik={{ q_nik }}">{{ num }}</a>{% endif %}{% endfor %}
+        {% if customers.has_next %}<a class="pag-btn" href="?page={{ customers.next_page_number }}&q={{ q }}&nik={{ q_nik }}">›</a>{% else %}<span class="pag-btn" style="opacity:.4">›</span>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Add / Edit Customer Modal -->
+<div class="modal-overlay {% if modal_open %}open{% endif %}" id="customer-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">{% if editing %}Edit Customer{% else %}Add New Customer{% endif %}</div>
+        <div class="modal-subtitle">{% if editing %}Editing {{ editing.full_name }}{% else %}Register a new customer{% endif %}</div>
+      </div>
+      <a class="modal-close" href="{% url 'marketing:customer_management' %}">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </a>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      {% if editing %}
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="customer_nik" value="{{ editing.customer_nik }}">
+      {% else %}
+        <input type="hidden" name="action" value="create">
+      {% endif %}
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">NIK <span class="required">*</span></label>
+            {{ form.customer_nik }}
+            {% if form.customer_nik.errors %}<div style="color:var(--danger);font-size:12px">{{ form.customer_nik.errors|join:", " }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Name <span class="required">*</span></label>
+            {{ form.full_name }}
+            {% if form.full_name.errors %}<div style="color:var(--danger);font-size:12px">{{ form.full_name.errors|join:", " }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            {{ form.phone }}
+          </div>
+          <div class="form-group"><label class="form-label">Email</label>{{ form.email }}</div>
+        </div>
+        <div class="form-group"><label class="form-label">Address</label>{{ form.address }}</div>
+        <div class="form-group">
+          <label class="form-label">Occupation / Business Type</label>
+          {{ form.current_job }}
+          <div class="form-hint">Determines the maximum loan tenor: UMKM up to 2 months, Office Worker up to 4 months.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="business-name-label">UMKM / Office Name</label>
+          {{ form.business_name }}
+          <div class="form-hint" id="business-name-hint">Name of the customer's business (UMKM) or workplace (Office Worker).</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Bank Name</label>
+            <input
+              type="text"
+              id="bank-search"
+              class="form-input"
+              placeholder="Search bank name…"
+              autocomplete="off"
+            >
+            <div id="bank-search-results" class="search-results"></div>
+            {{ form.bank }}
+            {% if form.bank.errors %}
+            <div style="color:var(--danger);font-size:12px;margin-top:3px">{{ form.bank.errors|join:", " }}</div>
+            {% endif %}
+            {% if not form.bank.field.queryset.exists %}
+            <div class="form-hint" style="color:var(--warning)">No active banks available — ask Administration to add one in Bank Management.</div>
+            {% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Account Number</label>
+            {{ form.bank_account_number }}
+            {% if form.bank_account_number.errors %}
+            <div style="color:var(--danger);font-size:12px;margin-top:3px">{{ form.bank_account_number.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a href="{% url 'marketing:customer_management' %}" class="btn">Cancel</a>
+        <button type="submit" class="btn btn-primary">{% if editing %}Save Changes{% else %}Add Customer{% endif %}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script>
+// ── Auto search (search-as-you-type) for the customer table ──────────────
+(function () {
+  const form      = document.getElementById('customer-search-form');
+  const wrap      = document.getElementById('customer-table-wrap');
+  const countEl   = document.getElementById('customer-count');
+  const qInput    = document.getElementById('q-input');
+  const nikInput  = document.getElementById('nik-input');
+  if (!form || !wrap) return;
+
+  let debounceTimer = null;
+
+  function runSearch() {
+    const params = new URLSearchParams();
+    if (qInput.value.trim())   params.set('q', qInput.value.trim());
+    if (nikInput.value.trim()) params.set('nik', nikInput.value.trim());
+    const url = form.getAttribute('action') || window.location.pathname;
+    const fullUrl = url + (params.toString() ? '?' + params.toString() : '');
+
+    fetch(fullUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(r => r.text())
+      .then(html => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const newWrap  = doc.getElementById('customer-table-wrap');
+        const newCount = doc.getElementById('customer-count');
+        if (newWrap)  wrap.innerHTML  = newWrap.innerHTML;
+        if (newCount) countEl.textContent = newCount.textContent;
+        window.history.replaceState(null, '', fullUrl);
+      })
+      .catch(() => { /* fall back silently — user can still press Search */ });
+  }
+
+  function scheduleSearch() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(runSearch, 350);
+  }
+
+  qInput.addEventListener('input', scheduleSearch);
+  nikInput.addEventListener('input', scheduleSearch);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    clearTimeout(debounceTimer);
+    runSearch();
+  });
+})();
+
+// ── Adjust "UMKM / Office Name" label & placeholder based on occupation ──
+document.addEventListener('DOMContentLoaded', function () {
+    const jobSelect = document.getElementById('id_current_job');
+    const nameInput = document.getElementById('id_business_name');
+    const nameLabel = document.getElementById('business-name-label');
+    const nameHint  = document.getElementById('business-name-hint');
+    if (!jobSelect || !nameInput) return;
+
+    function syncBusinessNameField() {
+        if (jobSelect.value === 'UMKM') {
+            nameLabel.textContent = 'UMKM Name';
+            nameInput.placeholder = 'e.g. Toko Sumber Rejeki';
+            nameHint.textContent = "Name of the customer's UMKM / business.";
+        } else if (jobSelect.value === 'Office Worker') {
+            nameLabel.textContent = 'Office / Company Name';
+            nameInput.placeholder = 'e.g. PT Sejahtera Abadi';
+            nameHint.textContent = "Name of the customer's office / company.";
+        } else {
+            nameLabel.textContent = 'UMKM / Office Name';
+            nameInput.placeholder = 'e.g. Toko Sumber Rejeki / PT Sejahtera Abadi';
+            nameHint.textContent = "Name of the customer's business (UMKM) or workplace (Office Worker).";
+        }
+    }
+
+    jobSelect.addEventListener('change', syncBusinessNameField);
+    syncBusinessNameField();
+});
+
+// ── Searchable bank dropdown ──────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    const bankSelect = document.getElementById('id_bank');
+    const searchInput = document.getElementById('bank-search');
+    const resultsBox = document.getElementById('bank-search-results');
+    if (!bankSelect || !searchInput || !resultsBox) return;
+
+    const banks = Array.from(bankSelect.options)
+        .filter(opt => opt.value)
+        .map(opt => ({ id: opt.value, name: opt.textContent.trim() }));
+
+    // Pre-fill the search box if a bank is already selected (edit mode)
+    const selectedOption = bankSelect.options[bankSelect.selectedIndex];
+    if (selectedOption && selectedOption.value) {
+        searchInput.value = selectedOption.textContent.trim();
+    }
+
+    function selectBank(bank) {
+        bankSelect.value = bank.id;
+        bankSelect.dispatchEvent(new Event('change'));
+        searchInput.value = bank.name;
+        resultsBox.style.display = 'none';
+        resultsBox.innerHTML = '';
+    }
+
+    function renderResults(query) {
+        const q = query.trim().toLowerCase();
+        const matches = q
+            ? banks.filter(b => b.name.toLowerCase().includes(q)).slice(0, 15)
+            : banks.slice(0, 15);
+
+        if (!matches.length) {
+            resultsBox.innerHTML = `<div class="search-result-item"><div class="search-result-title">No bank found</div></div>`;
+            resultsBox.style.display = 'block';
+            return;
+        }
+
+        resultsBox.innerHTML = matches.map(b => `
+            <div class="search-result-item" data-id="${b.id}">
+                <div class="search-result-title">${b.name}</div>
+            </div>
+        `).join('');
+        resultsBox.style.display = 'block';
+
+        resultsBox.querySelectorAll('.search-result-item[data-id]').forEach(el => {
+            el.addEventListener('click', function () {
+                const bank = banks.find(b => b.id === this.dataset.id);
+                if (bank) selectBank(bank);
+            });
+        });
+    }
+
+    searchInput.addEventListener('input', function () { renderResults(this.value); });
+    searchInput.addEventListener('focus', function () { renderResults(this.value); });
+
+    document.addEventListener('click', function (e) {
+        if (!resultsBox.contains(e.target) && e.target !== searchInput) {
+            resultsBox.style.display = 'none';
+        }
+    });
+});
+
+// ── Strip "-" from the phone field live as the user types ────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    const phoneInput = document.getElementById('id_phone');
+    if (!phoneInput) return;
+    phoneInput.addEventListener('input', function () {
+        if (this.value.includes('-')) {
+            const pos = this.selectionStart;
+            this.value = this.value.replace(/-/g, '');
+            this.setSelectionRange(pos - 1, pos - 1);
+        }
+    });
+});
+
+{% if messages %}{% for m in messages %}showToast("{{ m }}","{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");{% endfor %}{% endif %}
+</script>{% endblock %}

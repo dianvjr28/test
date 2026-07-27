@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}Payment Verification{% endblock %}
+{% block nav_finance %}active{% endblock %}
+{% block nav_finance_group %}open{% endblock %}
+{% block nav_payment_verify %}active{% endblock %}
+{% block breadcrumb_current %}Payment Verification{% endblock %}
+
+{% block extra_style %}
+<style>
+  .payment-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    align-items: start;
+    padding: 20px;
+  }
+  .payment-item {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr) 180px;
+    gap: 16px;
+    align-items: start;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+  .payment-proof-stack,
+  .payment-info-stack {
+    display: grid;
+    gap: 10px;
+  }
+  .payment-item__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .payment-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .payment-meta-label {
+    color: var(--text-muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .payment-meta-value {
+    margin-top: 3px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .payment-proof {
+    width: 100%;
+    height: 132px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+  }
+  .payment-proof img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .payment-proof__empty {
+    display: grid;
+    place-items: center;
+    gap: 7px;
+    text-align: center;
+    padding: 16px;
+    font-size: 12px;
+  }
+  .payment-actions {
+    display: grid;
+    gap: 7px;
+    align-self: end;
+  }
+  .payment-actions .btn,
+  .payment-item__proof-link {
+    width: 100%;
+  }
+  @media (max-width: 980px) {
+    .payment-item {
+      grid-template-columns: 220px minmax(0, 1fr);
+    }
+    .payment-actions {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    .payment-grid { padding: 14px; }
+    .payment-item { grid-template-columns: 1fr; }
+    .payment-meta-grid { grid-template-columns: 1fr; }
+    .payment-actions { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Payment Verification</h1>
+    <p class="page-subtitle">Review uploaded payment proofs and verify repayment records.</p>
+  </div>
+</div>
+
+<div class="stats-grid stats-grid-3">
+  <div class="stat-card">
+    <div class="stat-label">Pending Review</div>
+    <div class="stat-value" style="color:var(--warning)">{{ status_counts.Pending }}</div>
+    <div class="stat-note">awaiting verification</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Approved</div>
+    <div class="stat-value" style="color:var(--success)">{{ status_counts.Verified }}</div>
+    <div class="stat-note">verified repayments</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Rejected</div>
+    <div class="stat-value" style="color:var(--danger)">{{ status_counts.Rejected }}</div>
+    <div class="stat-note">proofs requiring correction</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <a class="btn btn-sm {% if current_status == 'Pending' %}btn-primary{% endif %}" href="?status=Pending">Pending Review</a>
+      <a class="btn btn-sm {% if current_status == 'Verified' %}btn-primary{% endif %}" href="?status=Verified">Approved</a>
+      <a class="btn btn-sm {% if current_status == 'Rejected' %}btn-primary{% endif %}" href="?status=Rejected">Rejected</a>
+    </div>
+    <div class="toolbar-right">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+          <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input id="pvSearch" type="text" placeholder="Search payment...">
+      </div>
+    </div>
+  </div>
+
+  <div class="payment-grid" id="paymentGrid">
+    {% for pmt in payments %}
+    <div class="payment-item" data-search="{{ pmt.installment.loan.customer.full_name }} {{ pmt.installment.loan.application_id }} {{ pmt.status }}">
+      <div class="payment-proof-stack">
+        <div class="payment-proof">
+          {% if pmt.payment_proof %}
+          <img src="{{ pmt.payment_proof.url }}" alt="Payment proof for {{ pmt.installment.loan.customer.full_name }}">
+          {% else %}
+          <div class="payment-proof__empty">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M7 14l3-3 3 3 2-2 2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="8" cy="8" r="1.2" fill="currentColor"/>
+            </svg>
+            <span>No proof uploaded</span>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if pmt.payment_proof %}
+        <a href="{{ pmt.payment_proof.url }}" target="_blank" class="btn btn-sm payment-item__proof-link">View Full Image</a>
+        {% endif %}
+      </div>
+
+      <div class="payment-info-stack">
+        <div class="payment-item__header">
+          <div>
+            <div class="cell-name">{{ pmt.installment.loan.customer.full_name }}</div>
+            <div class="cell-sub">{{ pmt.installment.loan.application_id }}</div>
+          </div>
+          <span class="badge {% if pmt.status == 'Pending' %}badge-pending{% elif pmt.status == 'Verified' %}badge-approved{% else %}badge-rejected{% endif %}">
+            {{ pmt.status }}
+          </span>
+        </div>
+
+        <div class="payment-meta-grid">
+          <div>
+            <div class="payment-meta-label">Amount</div>
+            <div class="payment-meta-value">Rp {{ pmt.amount_paid|floatformat:0 }}</div>
+          </div>
+          <div>
+            <div class="payment-meta-label">Payment Date</div>
+            <div class="payment-meta-value">{{ pmt.payment_date|date:"M j, Y" }}</div>
+          </div>
+          <div>
+            <div class="payment-meta-label">Installment</div>
+            <div class="payment-meta-value">#{{ pmt.installment.installment_number }}</div>
+          </div>
+        </div>
+
+        {% if pmt.early_repayment_available %}
+        <div class="payment-meta-grid">
+          <div>
+            <div class="payment-meta-label">Remaining Principal</div>
+            <div class="payment-meta-value">Rp {{ pmt.early_repayment.early_repayment_principal|floatformat:0 }}</div>
+          </div>
+          <div>
+            <div class="payment-meta-label">Interest Waived</div>
+            <div class="payment-meta-value">Rp {{ pmt.early_repayment.early_repayment_interest_waived|floatformat:0 }}</div>
+          </div>
+          <div>
+            <div class="payment-meta-label">Early Settlement</div>
+            <div class="payment-meta-value">Rp {{ pmt.early_repayment.early_repayment_settlement_amount|floatformat:0 }}</div>
+          </div>
+        </div>
+        <div class="cell-sub" style="color:var(--success)">
+          Early repayment estimate: only remaining principal is payable; remaining interest is waived.
+        </div>
+        {% endif %}
+
+        <div class="cell-sub">Uploaded: {{ pmt.payment_date|date:"M j, Y H:i" }}</div>
+      </div>
+
+      {% if pmt.status == 'Pending' %}
+      <div class="payment-actions">
+        <form method="post" action="{% url 'finance:approve_payment' pmt.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-sm btn-success" type="submit">Approve Payment</button>
+        </form>
+        <form method="post" action="{% url 'finance:reject_payment' pmt.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-sm btn-danger" type="submit">Reject Payment</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div style="grid-column:1/-1">
+      <div class="empty-state">
+        <div class="empty-title">No {{ current_status|lower }} payments found</div>
+        <div class="empty-sub">Payment proof cards will appear here once customers upload receipts.</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if payments.has_other_pages %}
+  <div class="pagination">
+    <div class="pag-info">Showing {{ payments.start_index }}-{{ payments.end_index }} of {{ payments.paginator.count }}</div>
+    <div class="pag-btns">
+      {% if payments.has_previous %}<a class="pag-btn" href="?status={{ current_status }}&page={{ payments.previous_page_number }}">&lt;</a>{% endif %}
+      {% for num in payments.paginator.page_range %}
+      {% if num == payments.number %}
+      <span class="pag-btn active">{{ num }}</span>
+      {% else %}
+      <a class="pag-btn" href="?status={{ current_status }}&page={{ num }}">{{ num }}</a>
+      {% endif %}
+      {% endfor %}
+      {% if payments.has_next %}<a class="pag-btn" href="?status={{ current_status }}&page={{ payments.next_page_number }}">&gt;</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('pvSearch').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#paymentGrid .payment-item[data-search]').forEach(card => {
+    card.style.display = card.dataset.search.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+
+{% if messages %}{% for m in messages %}
+showToast("{{ m|escapejs }}", "{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");
+{% endfor %}{% endif %}
+</script>
+{% endblock %}

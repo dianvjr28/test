@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}Loan Disbursement{% endblock %}
+{% block nav_finance %}active{% endblock %}
+{% block nav_finance_group %}open{% endblock %}
+{% block nav_disbursement %}active{% endblock %}
+{% block breadcrumb_current %}Loan Disbursement{% endblock %}
+
+{% block extra_style %}
+<style>
+  .modal-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .modal-metric {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+  }
+  .modal-metric__label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .modal-metric__value {
+    margin-top: 4px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  @media (max-width: 720px) {
+    .modal-metrics { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Loan Disbursement</h1>
+    <p class="page-subtitle">Confirm transfer execution for approved loan applications.</p>
+  </div>
+</div>
+
+<div class="stats-grid stats-grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Disbursed Amount</div>
+    <div class="stat-value" style="color:var(--success)">Rp {{ summary_disbursed_amount|floatformat:0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Ready to Disburse</div>
+    <div class="stat-value" style="color:var(--accent)">{{ summary_ready }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Waiting Approval</div>
+    <div class="stat-value" style="color:var(--warning)">{{ summary_waiting }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Blocked</div>
+    <div class="stat-value" style="color:var(--danger)">{{ summary_blocked }}</div>
+  </div>
+</div>
+
+{% if disbursement_success %}
+<div class="card">
+  <div class="card-body">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div>
+        <div class="card-title">Disbursement tracking state</div>
+        <p class="page-subtitle">Completed transfers are reflected in the register and dashboard totals.</p>
+      </div>
+      <span class="badge badge-active">Disbursement Success</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <form class="toolbar-left" onsubmit="filterDisb(); return false;">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+            <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <input id="disbSearch" type="text" placeholder="Search disbursement...">
+        </div>
+        <select class="filter-select" id="disbStatus" onchange="filterDisb()">
+          <option value="all">All Status</option>
+          <option value="Completed">Completed</option>
+          <option value="In Queue">In Queue</option>
+          <option value="Waiting Approval">Waiting Approval</option>
+          <option value="Blocked">Blocked</option>
+        </select>
+        <button type="submit" class="btn btn-sm">Search</button>
+      </form>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="data-table" id="disbursementTable">
+      <thead>
+        <tr>
+          <th>Loan ID</th>
+          <th>Applicant</th>
+          <th>Loan Amount</th>
+          <th>Disbursement</th>
+          <th>Tenor</th>
+          <th>Payment Method</th>
+          <th>Approved</th>
+          <th>Approval</th>
+          <th>Status</th>
+          <th class="col-actions">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr data-status="{{ r.ui_disbursement_status }}" data-search="{{ r.applicant_name }} {{ r.loan_id }} {{ r.transfer_reference }} {{ r.payment_method }}">
+          <td style="font-family:var(--font-mono);font-size:12.5px;font-weight:500">{{ r.loan_id }}</td>
+          <td>
+            <div class="user-cell">
+              <div class="cell-avatar {{ r.avatar_color }}">{{ r.initials }}</div>
+              <div>
+                <div class="cell-name">{{ r.applicant_name }}</div>
+                <div class="cell-sub">{{ r.transfer_reference }}</div>
+              </div>
+            </div>
+          </td>
+          <td>Rp {{ r.loan_amount|floatformat:0 }}</td>
+          <td>Rp {{ r.disbursement_amount|floatformat:0 }}</td>
+          <td style="color:var(--text-secondary)">{{ r.loan_period }}</td>
+          <td style="color:var(--text-secondary)">{{ r.payment_method }}</td>
+          <td style="color:var(--text-secondary)">{{ r.approval_date|date:"M j, Y"|default:"-" }}</td>
+          <td>
+            <span class="badge {% if r.approval_status == 'Approved' %}badge-approved{% elif r.approval_status == 'Rejected' %}badge-rejected{% else %}badge-pending{% endif %}">
+              {{ r.approval_status }}
+            </span>
+          </td>
+          <td>
+            <span class="badge {% if r.ui_disbursement_status == 'Completed' %}badge-active{% elif r.ui_disbursement_status == 'Blocked' %}badge-rejected{% elif r.ui_disbursement_status == 'In Queue' %}badge-waiting{% else %}badge-pending{% endif %}">
+              {{ r.ui_disbursement_status }}
+            </span>
+          </td>
+          <td>
+            <div class="action-group">
+              {% if r.ui_can_disburse %}
+              <button class="btn btn-sm btn-primary" type="button"
+                onclick="openDisburseModal({{ r.db_id }}, '{{ r.applicant_name|escapejs }}', {{ r.loan_amount }}, {{ r.disbursement_amount }}, '{{ r.loan_period|escapejs }}')">
+                Disburse
+              </button>
+              {% elif r.ui_disbursement_status == "Completed" %}
+              <div style="text-align:right">
+                <span class="badge badge-active">Disbursed</span>
+                {% if r.disbursement_date %}
+                <div class="cell-sub" style="margin-top:3px">{{ r.disbursement_date|date:"M j, Y" }}</div>
+                {% endif %}
+              </div>
+              {% else %}
+              <span class="badge {% if r.ui_disbursement_status == 'Blocked' %}badge-rejected{% else %}badge-pending{% endif %}">
+                {{ r.ui_disbursement_status }}
+              </span>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="10">
+            <div class="empty-state">
+              <div class="empty-title">No loans found</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-overlay" id="disbModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Confirm Disbursement</div>
+        <div class="modal-subtitle" id="disbModalSub">Loan for applicant</div>
+      </div>
+      <button class="modal-close" type="button" onclick="closeDisburseModal()">x</button>
+    </div>
+    <form method="post" id="disbForm">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="modal-metrics">
+          <div class="modal-metric">
+            <div class="modal-metric__label">Loan Amount</div>
+            <div class="modal-metric__value" id="disbModalAmount">-</div>
+          </div>
+          <div class="modal-metric">
+            <div class="modal-metric__label">Net Transfer</div>
+            <div class="modal-metric__value" id="disbModalNet">-</div>
+          </div>
+          <div class="modal-metric">
+            <div class="modal-metric__label">Period</div>
+            <div class="modal-metric__value" id="disbModalPeriod">-</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Disbursement Date <span class="required">*</span></label>
+          <input type="date" name="disbursement_date" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Transfer Reference Number <span class="required">*</span></label>
+          <input type="text" name="transfer_reference" class="form-input" placeholder="e.g. TRF2026051801" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeDisburseModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Disbursement</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterDisb() {
+  const q = document.getElementById('disbSearch').value.toLowerCase();
+  const s = document.getElementById('disbStatus').value;
+  document.querySelectorAll('#disbursementTable tbody tr[data-status]').forEach(row => {
+    const ms = s === 'all' || row.dataset.status === s;
+    const mq = !q || row.dataset.search.toLowerCase().includes(q);
+    row.style.display = (ms && mq) ? '' : 'none';
+  });
+}
+document.getElementById('disbSearch').addEventListener('input', filterDisb);
+
+function formatRp(value) {
+  return 'Rp' + new Intl.NumberFormat('id-ID').format(value);
+}
+function openDisburseModal(loanId, name, amount, net, period) {
+  document.getElementById('disbModalSub').textContent = 'Loan for ' + name;
+  document.getElementById('disbModalAmount').textContent = formatRp(amount);
+  document.getElementById('disbModalNet').textContent = formatRp(net);
+  document.getElementById('disbModalPeriod').textContent = period;
+  document.getElementById('disbForm').action = '/finance/disbursement/' + loanId + '/confirm/';
+  document.getElementById('disbModal').classList.add('open');
+}
+function closeDisburseModal() {
+  document.getElementById('disbModal').classList.remove('open');
+}
+
+{% if messages %}{% for m in messages %}
+showToast("{{ m|escapejs }}", "{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");
+{% endfor %}{% endif %}
+</script>
+{% endblock %}

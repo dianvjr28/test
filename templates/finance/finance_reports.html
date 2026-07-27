@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% block title %}Finance Reports{% endblock %}
+{% block nav_finance %}active{% endblock %}
+{% block nav_finance_group %}open{% endblock %}
+{% block nav_finance_reports %}active{% endblock %}
+{% block breadcrumb_current %}Finance Reports{% endblock %}
+
+{% block extra_style %}
+<style>
+  .report-filter-form {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .report-date-input {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font);
+    font-size: 13px;
+    outline: none;
+  }
+
+  .report-date-input:focus {
+    border-color: var(--accent);
+  }
+
+  .date-range-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 4px 12px;
+    border: 1px solid var(--accent-border);
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .finance-report-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .finance-report-stats .stat-value {
+    font-size: 24px;
+    overflow-wrap: anywhere;
+  }
+
+  .reports-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .card-subtitle {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 3px;
+  }
+
+  .statement-controls .card-header {
+    align-items: flex-start;
+  }
+
+  .statement-control-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .statement-control-item:last-child {
+    border-bottom: none;
+  }
+
+  .statement-control-title {
+    color: var(--text-primary);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .statement-control-meta {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+    margin-top: 3px;
+  }
+
+  .report-name {
+    color: var(--text-primary);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 1100px) {
+    .reports-main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Finance Reports</h1>
+    <p class="page-subtitle">Monthly finance reports, repayment reports, overdue reports, and printable loan statements.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form class="report-filter-form" method="get">
+      <div class="toolbar-left">
+        <select class="filter-select" name="period">
+          <option value="weekly" {% if period == 'weekly' %}selected{% endif %}>Weekly</option>
+          <option value="monthly" {% if period == 'monthly' %}selected{% endif %}>Monthly</option>
+          <option value="yearly" {% if period == 'yearly' %}selected{% endif %}>Yearly</option>
+          <option value="custom" {% if period == 'custom' %}selected{% endif %}>Custom date range</option>
+        </select>
+        <input class="report-date-input" type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}">
+        <input class="report-date-input" type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
+        <button class="btn btn-primary btn-sm" type="submit">Apply Filter</button>
+      </div>
+      <span class="date-range-badge">
+        {{ start_date|date:"d M Y" }} - {{ end_date|date:"d M Y" }}
+      </span>
+    </form>
+  </div>
+</div>
+
+<div class="stats-grid finance-report-stats">
+  <div class="stat-card">
+    <div class="stat-label">Disbursement</div>
+    <div class="stat-value" style="color:var(--accent)">Rp {{ total_disbursement|floatformat:0 }}</div>
+    <div class="stat-note">{{ period_label }} total</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Collection</div>
+    <div class="stat-value" style="color:var(--success)">Rp {{ total_collection|floatformat:0 }}</div>
+    <div class="stat-note">repayments received</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Overdue</div>
+    <div class="stat-value" style="color:var(--danger)">Rp {{ total_overdue|floatformat:0 }}</div>
+    <div class="stat-note">receivables under review</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Penalty Income</div>
+    <div class="stat-value" style="color:#6D5BD0">Rp {{ penalty_income|floatformat:0 }}</div>
+    <div class="stat-note">late payment penalty accrual</div>
+  </div>
+</div>
+
+<div class="reports-main-grid">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Report Pack</h2>
+        <p class="card-subtitle">Finance report outputs prepared for management review.</p>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Report</th>
+            <th>Period</th>
+            <th class="num">Total</th>
+            <th>Records</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in report_rows %}
+          <tr>
+            <td><div class="report-name">{{ row.name }}</div></td>
+            <td style="color:var(--text-secondary)">{{ row.period }}</td>
+            <td class="num">Rp {{ row.total|floatformat:0 }}</td>
+            <td style="color:var(--text-secondary)">{{ row.count }}</td>
+            <td>
+              <span class="badge {% if row.status == 'Ready' %}badge-approved{% elif row.status == 'Needs Review' %}badge-pending{% else %}badge-cleared{% endif %}">
+                {{ row.status }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card statement-controls">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Statement Controls</h2>
+        <p class="card-subtitle">Outputs used by finance teams replacing spreadsheet statements.</p>
+      </div>
+    </div>
+    <div class="statement-control-item">
+      <div>
+        <div class="statement-control-title">Income Statement PDF</div>
+        <div class="statement-control-meta">Interest income, penalty income, fees, expenses, and net profit</div>
+      </div>
+      <a class="btn btn-sm"
+         href="{% url 'finance:generate_report_pdf' 'income-statement' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}"
+         target="_blank">Generate</a>
+    </div>
+    <div class="statement-control-item">
+      <div>
+        <div class="statement-control-title">Balance Sheet PDF</div>
+        <div class="statement-control-meta">Assets, liabilities, equity, retained earnings, and capital summary</div>
+      </div>
+      <a class="btn btn-sm"
+         href="{% url 'finance:generate_report_pdf' 'balance-sheet' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}"
+         target="_blank">Generate</a>
+    </div>
+    <div class="statement-control-item">
+      <div>
+        <div class="statement-control-title">Cash Flow Statement PDF</div>
+        <div class="statement-control-meta">Cash inflows, outflows, and ending cash balance</div>
+      </div>
+      <a class="btn btn-sm"
+         href="{% url 'finance:generate_report_pdf' 'cash-flow' %}?period={{ period }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}"
+         target="_blank">Generate</a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Printable Loan Statements</h2>
+      <p class="card-subtitle">Borrower-level statement summary for finance filing.</p>
+    </div>
+    <div class="toolbar-right">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+          <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input id="statementSearch" type="text" placeholder="Search statement...">
+      </div>
+    </div>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="data-table" id="statementsTable">
+      <thead>
+        <tr>
+          <th>Borrower</th>
+          <th>Loan ID</th>
+          <th class="num">Loan Amount</th>
+          <th class="num">Remaining</th>
+          <th class="num">Penalty</th>
+          <th class="num">Outstanding</th>
+          <th>Paid Installments</th>
+          <th>Next Due</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in statement_rows %}
+        <tr data-search="{{ r.applicant_name }} {{ r.loan_id }} {{ r.payment_status }}">
+          <td>
+            <div class="user-cell">
+              <div class="cell-avatar {{ r.avatar_color }}">{{ r.initials }}</div>
+              <div>
+                <div class="cell-name">{{ r.applicant_name }}</div>
+                <div class="cell-sub">{{ r.occupation }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-family:var(--font-mono);font-size:12.5px;font-weight:500">{{ r.loan_id }}</td>
+          <td class="num">Rp {{ r.loan_amount|floatformat:0 }}</td>
+          <td class="num">Rp {{ r.remaining_balance|floatformat:0 }}</td>
+          <td class="num">Rp {{ r.accumulated_penalty|floatformat:0 }}</td>
+          <td class="num">Rp {{ r.outstanding_balance|floatformat:0 }}</td>
+          <td style="color:var(--text-secondary)">{{ r.paid_installments }}/{{ r.term_count }}</td>
+          <td style="color:var(--text-secondary)">{{ r.due_date|date:"M j, Y" }}</td>
+          <td>
+            <span class="badge {% if r.payment_status == 'Overdue' %}badge-overdue{% elif r.payment_status == 'Paid' %}badge-approved{% elif r.payment_status == 'Due Today' %}badge-pending{% else %}badge-cleared{% endif %}">
+              {{ r.payment_status }}
+            </span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <div class="empty-title">No statements available for the selected period</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const statementSearch = document.getElementById('statementSearch');
+if (statementSearch) {
+  statementSearch.addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#statementsTable tbody tr[data-search]').forEach(row => {
+      row.style.display = row.dataset.search.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+}
+
+{% if messages %}{% for m in messages %}
+showToast("{{ m|escapejs }}", "{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");
+{% endfor %}{% endif %}
+</script>
+{% endblock %}

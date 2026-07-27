@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Loan Status{% endblock %}
+{% block nav_marketing %}active{% endblock %}
+{% block nav_marketing_group %}open{% endblock %}
+{% block nav_loan_status %}active{% endblock %}
+{% block breadcrumb_current %}Loan Status{% endblock %}
+
+{% block extra_style %}
+<style>
+  #loan-status-table { table-layout: fixed; }
+  #loan-status-table col.col-app     { width: 14%; }
+  #loan-status-table col.col-cust    { width: 24%; }
+  #loan-status-table col.col-amount  { width: 15%; }
+  #loan-status-table col.col-tenor   { width: 10%; }
+  #loan-status-table col.col-sub     { width: 12%; }
+  #loan-status-table col.col-status  { width: 12%; }
+  #loan-status-table col.col-actions { width: 13%; }
+  #loan-status-table th { white-space: nowrap; }
+  #loan-status-table td.col-amount, #loan-status-table th.col-amount { text-align: right; }
+  #loan-status-table td.col-tenor,  #loan-status-table th.col-tenor  { text-align: center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Loan Status</h1><p class="page-subtitle">Track all submitted loan applications</p></div>
+  <a href="{% url 'marketing:loan_application' %}" class="btn btn-primary">+ New Application</a>
+</div>
+<div class="stats-grid stats-grid-4">
+  <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" style="color:var(--warning)">{{ stats.pending }}</div></div>
+  <div class="stat-card"><div class="stat-label">Approved</div><div class="stat-value" style="color:var(--accent)">{{ stats.approved }}</div></div>
+  <div class="stat-card"><div class="stat-label">Active</div><div class="stat-value" style="color:var(--success)">{{ stats.active }}</div></div>
+  <div class="stat-card"><div class="stat-label">Rejected</div><div class="stat-value" style="color:var(--danger)">{{ stats.rejected }}</div></div>
+</div>
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <form method="get" class="toolbar-left" id="loan-status-search-form">
+        <div class="search-wrap"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><input type="text" name="q" id="ls-q-input" placeholder="Search customer…" value="{{ q }}" autocomplete="off"></div>
+        <select class="filter-select" name="status" id="ls-status-select">
+          <option value="">All Status</option>
+          {% for val, label in status_choices %}<option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm">Search</button>
+      </form>
+    </div>
+  </div>
+  <div id="loan-status-table-wrap">
+    <div style="overflow-x:auto">
+      <table class="data-table" id="loan-status-table">
+        <colgroup>
+          <col class="col-app"><col class="col-cust"><col class="col-amount"><col class="col-tenor">
+          <col class="col-sub"><col class="col-status"><col class="col-actions">
+        </colgroup>
+        <thead><tr><th>App ID</th><th>Customer</th><th class="col-amount">Amount</th><th class="col-tenor">Tenor</th><th>Submitted</th><th>Status</th><th class="col-actions">Actions</th></tr></thead>
+        <tbody>
+          {% for loan in loans %}
+          <tr>
+            <td style="font-family:var(--font-mono);font-size:12.5px;font-weight:500">{{ loan.application_id }}</td>
+            <td><div class="user-cell"><div class="cell-avatar {{ loan.customer.avatar_color }}">{{ loan.customer.initials }}</div><div style="min-width:0"><div class="cell-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ loan.customer.full_name }}</div><div class="cell-sub">{{ loan.customer.customer_nik }}</div></div></div></td>
+            <td class="col-amount">Rp {{ loan.loan_amount|floatformat:0|intcomma }}</td>
+            <td class="col-tenor" style="color:var(--text-secondary)">{{ loan.tenor }} mo.</td>
+            <td style="color:var(--text-secondary)">{{ loan.created_at|date:"M j, Y" }}</td>
+            <td><span class="badge {% if loan.status == 'Pending' %}badge-pending{% elif loan.status == 'Approved' %}badge-waiting{% elif loan.status == 'Rejected' %}badge-rejected{% elif loan.status == 'Active' %}badge-active{% else %}badge-cleared{% endif %}">{{ loan.get_status_display }}</span></td>
+            <td class="col-actions">
+              <div class="action-group">
+                <a href="{% url 'marketing:installment_breakdown' loan.pk  %}" class="btn btn-sm btn-ghost">Installments</a>
+                <a href="{% url 'marketing:payment_upload' %}?loan={{ loan.pk }}" class="btn btn-sm btn-ghost">Upload</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7"><div class="empty-state"><div class="empty-title">No applications found</div></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script>
+(function () {
+  const form    = document.getElementById('loan-status-search-form');
+  const wrap    = document.getElementById('loan-status-table-wrap');
+  const qInput  = document.getElementById('ls-q-input');
+  const statusSelect = document.getElementById('ls-status-select');
+  if (!form || !wrap) return;
+
+  let debounceTimer = null;
+
+  function runSearch() {
+    const params = new URLSearchParams();
+    if (qInput.value.trim()) params.set('q', qInput.value.trim());
+    if (statusSelect.value)  params.set('status', statusSelect.value);
+    const url = form.getAttribute('action') || window.location.pathname;
+    const fullUrl = url + (params.toString() ? '?' + params.toString() : '');
+
+    fetch(fullUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(r => r.text())
+      .then(html => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const newWrap = doc.getElementById('loan-status-table-wrap');
+        if (newWrap) wrap.innerHTML = newWrap.innerHTML;
+        window.history.replaceState(null, '', fullUrl);
+      })
+      .catch(() => { /* fall back silently — user can still press Search */ });
+  }
+
+  function scheduleSearch() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(runSearch, 350);
+  }
+
+  qInput.addEventListener('input', scheduleSearch);
+  statusSelect.addEventListener('change', runSearch);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    clearTimeout(debounceTimer);
+    runSearch();
+  });
+})();
+
+{% if messages %}{% for m in messages %}showToast("{{ m }}","{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");{% endfor %}{% endif %}
+</script>{% endblock %}

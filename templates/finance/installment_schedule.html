@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Installment Schedule{% endblock %}
+{% block nav_finance %}active{% endblock %}
+{% block nav_finance_group %}open{% endblock %}
+{% block nav_installment %}active{% endblock %}
+{% block breadcrumb_current %}Installment Schedule{% endblock %}
+
+{% block extra_style %}
+<style>
+  .installment-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .installment-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, .65fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+  .installment-list {
+    display: grid;
+    gap: 10px;
+  }
+  .installment-list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+  }
+  .installment-list-title {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .installment-list-meta {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  @media (max-width: 1100px) {
+    .installment-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .installment-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .installment-stats { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Installment Schedule</h1>
+    <p class="page-subtitle">Review installment breakdown for approved and active loans.</p>
+  </div>
+  <form method="get">
+    <select class="filter-select" name="loan_id" onchange="this.form.submit()">
+      {% for r in records %}
+      <option value="{{ r.loan_id }}" {% if selected and selected.loan_id == r.loan_id %}selected{% endif %}>
+        {{ r.loan_id }} - {{ r.applicant_name }}
+      </option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if selected %}
+<div class="stats-grid installment-stats">
+  <div class="stat-card">
+    <div class="stat-label">Loan Amount</div>
+    <div class="stat-value" style="color:var(--accent)">Rp {{ selected.loan_amount|floatformat:0|intcomma }}</div>
+    <div class="stat-note">{{ selected.applicant_name }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Loan Term</div>
+    <div class="stat-value" style="color:var(--success)">{{ selected.loan_period }}</div>
+    <div class="stat-note">{{ selected.payment_method }} repayment</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Interest Rate</div>
+    <div class="stat-value" style="color:var(--warning)">{{ selected.interest_percent }}%</div>
+    <div class="stat-note">spread across all installments</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Monthly / Periodic Installment</div>
+    <div class="stat-value" style="color:var(--accent)">Rp {{ selected.total_installment|floatformat:0|intcomma }}</div>
+    <div class="stat-note">principal plus interest</div>
+  </div>
+</div>
+
+<div class="installment-grid">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Next Payment Reminder</div>
+        <p class="page-subtitle">{{ selected.loan_id }} / {{ selected.payment_method }} schedule</p>
+      </div>
+    </div>
+    <div class="card-body">
+      {% if next_payment %}
+      <div class="installment-list-row">
+        <div>
+          <div class="installment-list-title">Installment #{{ next_payment.installment }}</div>
+          <div class="installment-list-meta">Due {{ next_payment.due_date|date:"M j, Y" }}</div>
+        </div>
+        <span class="badge {% if next_payment.status == 'Paid' %}badge-approved{% elif next_payment.status == 'Overdue' %}badge-overdue{% elif next_payment.status == 'Due Today' %}badge-pending{% else %}badge-cleared{% endif %}">
+          {{ next_payment.status }}
+        </span>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-title">All installments are paid</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Calculation Summary</div>
+        <p class="page-subtitle">Principal and interest calculated from approved loan amount.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="installment-list">
+        <div class="installment-list-row">
+          <span class="installment-list-title">Principal per installment</span>
+          <strong>Rp {{ selected.principal_installment|floatformat:0|intcomma }}</strong>
+        </div>
+        <div class="installment-list-row">
+          <span class="installment-list-title">Interest per installment</span>
+          <strong>Rp {{ selected.interest_installment|floatformat:0|intcomma }}</strong>
+        </div>
+        <div class="installment-list-row">
+          <span class="installment-list-title">Total interest</span>
+          <strong>Rp {{ selected.interest_total|floatformat:0|intcomma }}</strong>
+        </div>
+        {% if selected.early_repayment_settlement_amount %}
+        <div class="installment-list-row">
+          <span class="installment-list-title">Early repayment settlement</span>
+          <strong>Rp {{ selected.early_repayment_settlement_amount|floatformat:0|intcomma }}</strong>
+        </div>
+        <div class="installment-list-row">
+          <span class="installment-list-title">Interest waived on early settlement</span>
+          <strong style="color:var(--success)">Rp {{ selected.early_repayment_interest_waived|floatformat:0|intcomma }}</strong>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Installment Breakdown</div>
+      <p class="page-subtitle">Automatically generated from term, interest rate, and payment method.</p>
+    </div>
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+        <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <input id="scheduleSearch" type="text" placeholder="Search installment...">
+    </div>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="data-table" id="scheduleTable">
+      <thead>
+        <tr>
+          <th>Installment</th>
+          <th>Due Date</th>
+          <th>Principal</th>
+          <th>Interest</th>
+          <th>Penalty</th>
+          <th>Total</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in schedule_rows %}
+        <tr data-search="installment {{ row.installment }} {{ row.due_date|date:'M j, Y' }} {{ row.status }}">
+          <td style="font-weight:600">#{{ row.installment }}</td>
+          <td style="color:var(--text-secondary)">{{ row.due_date|date:"M j, Y" }}</td>
+          <td>Rp {{ row.principal|floatformat:0|intcomma }}</td>
+          <td>Rp {{ row.interest|floatformat:0|intcomma }}</td>
+          <td style="color:var(--danger)">Rp {{ row.penalty|floatformat:0|intcomma }}</td>
+          <td style="font-weight:600">Rp {{ row.total|floatformat:0|intcomma }}</td>
+          <td>
+            <span class="badge {% if row.status == 'Paid' %}badge-approved{% elif row.status == 'Overdue' %}badge-overdue{% elif row.status == 'Due Today' %}badge-pending{% else %}badge-cleared{% endif %}">
+              {{ row.status }}
+            </span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <div class="empty-title">No installments generated yet</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-title">No approved loans with installment schedules found</div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const scheduleSearch = document.getElementById('scheduleSearch');
+if (scheduleSearch) {
+  scheduleSearch.addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#scheduleTable tbody tr[data-search]').forEach(row => {
+      row.style.display = row.dataset.search.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+}
+</script>
+{% endblock %}

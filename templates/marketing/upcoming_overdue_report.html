@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Upcoming & Overdue Report{% endblock %}
+{% block nav_marketing %}active{% endblock %}
+{% block nav_marketing_group %}open{% endblock %}
+{% block nav_upcoming_overdue %}active{% endblock %}
+{% block breadcrumb_current %}Upcoming & Overdue Report{% endblock %}
+
+{% block extra_style %}
+<style>
+  .uo-table { table-layout: fixed; }
+  .uo-table col.col-loan   { width: 14%; }
+  .uo-table col.col-cust   { width: 24%; }
+  .uo-table col.col-tenor  { width: 10%; }
+  .uo-table col.col-due    { width: 16%; }
+  .uo-table col.col-amount { width: 18%; }
+  .uo-table col.col-extra  { width: 18%; }
+  .uo-table th { white-space: nowrap; }
+  .uo-table td.col-amount, .uo-table th.col-amount { text-align: right; }
+  .uo-table td.col-tenor,  .uo-table th.col-tenor  { text-align: center; }
+  .uo-section-title { display: flex; align-items: center; gap: 8px; }
+  .uo-row-hidden { display: none !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Upcoming &amp; Overdue Report</h1>
+    <p class="page-subtitle">Track installments coming due and installments past due</p>
+  </div>
+  <div class="action-group">
+    <a class="btn" href="{% url 'marketing:upcoming_overdue_export_excel' %}?q={{ q }}">
+      ⬇ Excel
+    </a>
+    <a class="btn" href="{% url 'marketing:upcoming_overdue_export_pdf' %}?q={{ q }}">
+      ⬇ PDF
+    </a>
+  </div>
+</div>
+
+<div class="stats-grid stats-grid-2">
+  <div class="stat-card">
+    <div class="stat-label">Upcoming Installments</div>
+    <div class="stat-value" style="color:var(--accent)">{{ upcoming_records|length }}</div>
+    <div class="stat-note">not yet due</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Overdue Installments</div>
+    <div class="stat-value" style="color:var(--danger)">{{ overdue_records|length }}</div>
+    <div class="stat-note">past due date</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <input type="text" id="uo-search" placeholder="Search customer, NIK, loan ID…" autocomplete="off">
+      </div>
+      <select class="filter-select" id="uo-filter">
+        <option value="all">All</option>
+        <option value="upcoming">Upcoming Only</option>
+        <option value="overdue">Overdue Only</option>
+      </select>
+    </div>
+    <div style="font-size:12.5px;color:var(--text-muted)" id="uo-visible-count"></div>
+  </div>
+
+  <div id="uo-section-upcoming">
+    <div class="card-header" style="border-top:1px solid var(--border)">
+      <span class="card-title uo-section-title">Upcoming Installments</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data-table uo-table">
+        <colgroup><col class="col-loan"><col class="col-cust"><col class="col-tenor"><col class="col-due"><col class="col-amount"><col class="col-extra"></colgroup>
+        <thead><tr><th>Loan ID</th><th>Customer</th><th class="col-tenor">Payment #</th><th>Due Date</th><th class="col-amount">Amount</th><th>Days Until Due</th></tr></thead>
+        <tbody id="uo-upcoming-body">
+          {% for r in upcoming_records %}
+          <tr data-search="{{ r.customer_name|lower }} {{ r.customer_nik }} {{ r.loan_id|lower }}">
+            <td style="font-family:var(--font-mono);font-size:12.5px">{{ r.loan_id }}</td>
+            <td><div class="cell-name">{{ r.customer_name }}</div><div class="cell-sub">{{ r.customer_nik }}</div></td>
+            <td class="col-tenor" style="color:var(--text-secondary)">{{ r.installment_number }}/{{ r.total_installments }}</td>
+            <td style="color:var(--text-secondary)">{{ r.due_date|date:"M j, Y" }}</td>
+            <td class="col-amount">Rp {{ r.amount|floatformat:0|intcomma }}</td>
+            <td><span class="badge badge-waiting">{{ r.days_until_due }} day{{ r.days_until_due|pluralize }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6"><div class="empty-state" style="padding:20px"><div class="empty-title">No upcoming installments</div></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="uo-section-overdue">
+    <div class="card-header" style="border-top:1px solid var(--border)">
+      <span class="card-title uo-section-title">Overdue Installments</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data-table uo-table">
+        <colgroup><col class="col-loan"><col class="col-cust"><col class="col-tenor"><col class="col-due"><col class="col-amount"><col class="col-extra"></colgroup>
+        <thead><tr><th>Loan ID</th><th>Customer</th><th class="col-tenor">Payment #</th><th>Due Date</th><th class="col-amount">Amount</th><th>Days Overdue</th></tr></thead>
+        <tbody id="uo-overdue-body">
+          {% for r in overdue_records %}
+          <tr data-search="{{ r.customer_name|lower }} {{ r.customer_nik }} {{ r.loan_id|lower }}">
+            <td style="font-family:var(--font-mono);font-size:12.5px">{{ r.loan_id }}</td>
+            <td><div class="cell-name">{{ r.customer_name }}</div><div class="cell-sub">{{ r.customer_nik }}</div></td>
+            <td class="col-tenor" style="color:var(--text-secondary)">{{ r.installment_number }}/{{ r.total_installments }}</td>
+            <td style="color:var(--text-secondary)">{{ r.due_date|date:"M j, Y" }}</td>
+            <td class="col-amount">Rp {{ r.amount|floatformat:0|intcomma }}</td>
+            <td><span class="badge badge-overdue">{{ r.days_overdue }} day{{ r.days_overdue|pluralize }} overdue</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6"><div class="empty-state" style="padding:20px"><div class="empty-title">No overdue installments</div></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const searchInput = document.getElementById('uo-search');
+  const filterSelect = document.getElementById('uo-filter');
+  const upcomingSection = document.getElementById('uo-section-upcoming');
+  const overdueSection  = document.getElementById('uo-section-overdue');
+  const visibleCount = document.getElementById('uo-visible-count');
+
+  function applyFilters() {
+    const q = searchInput.value.trim().toLowerCase();
+    const view = filterSelect.value;
+    let shown = 0;
+
+    document.querySelectorAll('#uo-upcoming-body tr[data-search], #uo-overdue-body tr[data-search]').forEach(row => {
+      const matchesSearch = !q || row.dataset.search.includes(q);
+      row.classList.toggle('uo-row-hidden', !matchesSearch);
+      if (matchesSearch) shown++;
+    });
+
+    upcomingSection.style.display = (view === 'overdue') ? 'none' : '';
+    overdueSection.style.display  = (view === 'upcoming') ? 'none' : '';
+
+    visibleCount.textContent = shown + ' matching row' + (shown === 1 ? '' : 's');
+  }
+
+  searchInput.addEventListener('input', applyFilters);
+  filterSelect.addEventListener('change', applyFilters);
+  applyFilters();
+})();
+
+{% if messages %}{% for m in messages %}showToast("{{ m|escapejs }}", "{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");{% endfor %}{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}Overdue & Collection{% endblock %}
+{% block nav_finance %}active{% endblock %}
+{% block nav_finance_group %}open{% endblock %}
+{% block nav_overdue %}active{% endblock %}
+{% block breadcrumb_current %}Overdue & Collection{% endblock %}
+
+{% block extra_style %}
+<style>
+  .collection-side-by-side {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    gap: 16px !important;
+    width: 100% !important;
+    min-width: 0;
+  }
+
+  .aging-panel {
+    flex: 1 1 auto !important;
+    min-width: 0;
+  }
+
+  .reminder-panel {
+    flex: 0 0 380px !important;
+    width: 380px !important;
+    min-width: 360px;
+  }
+
+  .collection-panel {
+    min-height: 260px;
+  }
+
+  .collection-panel .card-header {
+    border-bottom: none;
+    padding: 18px 20px 8px;
+  }
+
+  .collection-panel .card-body {
+    padding: 10px 20px 20px;
+  }
+
+  .collection-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .collection-side-by-side .card-subtitle {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 3px;
+  }
+
+  .collection-list-row {
+    min-height: 50px;
+    padding: 13px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .collection-list-title {
+    color: var(--text-primary);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .collection-list-meta {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .collection-meter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .progress-track {
+    width: 140px;
+    height: 6px;
+    border-radius: 999px;
+    background: #E8EDF3;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--danger);
+  }
+
+  .collection-count {
+    min-width: 72px;
+    text-align: right;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 760px) {
+    .collection-side-by-side {
+      flex-direction: column !important;
+    }
+
+    .reminder-panel {
+      flex-basis: auto !important;
+      width: 100% !important;
+      min-width: 0;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Overdue &amp; Collection</h1>
+    <p class="page-subtitle">Monitor overdue accounts, collection risk, and borrower reminders.</p>
+  </div>
+</div>
+
+<div class="stats-grid stats-grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Overdue Receivable</div>
+    <div class="stat-value" style="color:var(--danger)">Rp {{ overdue_total|floatformat:0 }}</div>
+    <div class="stat-note">remaining balance plus accrued penalty</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Due Today</div>
+    <div class="stat-value" style="color:var(--warning)">{{ due_today_count }}</div>
+    <div class="stat-note">same-day reminders</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">High Risk Borrowers</div>
+    <div class="stat-value" style="color:var(--danger)">{{ high_risk_count }}</div>
+    <div class="stat-note">collection priority</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Collection Queue</div>
+    <div class="stat-value" style="color:var(--accent)">{{ records|length }}</div>
+    <div class="stat-note">active collection records</div>
+  </div>
+</div>
+
+<div class="collection-side-by-side" style="display:flex;flex-direction:row;align-items:stretch;gap:16px;width:100%;min-width:0;">
+  <div class="card collection-panel aging-panel" style="flex:1 1 auto;min-width:0;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Aging Analysis</h2>
+        <p class="card-subtitle">Overdue accounts grouped by days late.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="collection-list">
+        {% for bucket in aging_buckets %}
+        <div class="collection-list-row">
+          <div class="collection-list-title">
+            {% if forloop.counter == 1 %}1-7 days{% elif forloop.counter == 2 %}8-30 days{% else %}31+ days{% endif %}
+          </div>
+          <div class="collection-meter">
+            <div class="progress-track">
+              <div class="progress-fill" style="width:{% if records %}{% widthratio bucket.count records|length 100 %}%{% else %}0%{% endif %}"></div>
+            </div>
+            <div class="collection-count">{{ bucket.count }} accounts</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card collection-panel reminder-panel" style="flex:0 0 380px;width:380px;min-width:360px;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Reminder Queue</h2>
+        <p class="card-subtitle">Collection actions based on risk and days overdue.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="collection-list">
+        {% for r in records|slice:":6" %}
+        <div class="collection-list-row">
+          <div>
+            <div class="collection-list-title">{{ r.applicant_name }}</div>
+            <div class="collection-list-meta">
+              {% if r.days_overdue > 30 %}Field visit
+              {% elif r.days_overdue > 0 %}Phone reminder
+              {% else %}Payment reminder{% endif %}
+            </div>
+          </div>
+          <span class="badge {% if r.risk_level == 'High' %}badge-rejected{% elif r.risk_level == 'Medium' %}badge-pending{% else %}badge-approved{% endif %}">
+            {{ r.risk_level }}
+          </span>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+          <div class="empty-title">No overdue accounts found</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="toolbar-left">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--text-muted);flex-shrink:0">
+          <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input id="collSearch" type="text" placeholder="Search collection...">
+      </div>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="data-table" id="collectionTable">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Due Date</th>
+          <th>Remaining</th>
+          <th>Days Overdue</th>
+          <th>Status</th>
+          <th>Risk</th>
+          <th>Contact</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr data-search="{{ r.applicant_name }} {{ r.loan_id }} {{ r.occupation }} {{ r.phone }} {{ r.payment_status }} {{ r.risk_level }}">
+          <td>
+            <div class="user-cell">
+              <div class="cell-avatar {{ r.avatar_color }}">{{ r.initials }}</div>
+              <div>
+                <div class="cell-name">{{ r.applicant_name }}</div>
+                <div class="cell-sub">{{ r.loan_id }} / {{ r.occupation }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="color:var(--text-secondary)">{{ r.due_date|date:"M j, Y" }}</td>
+          <td>Rp {{ r.remaining_balance|floatformat:0 }}</td>
+          <td>
+            {% if r.days_overdue > 0 %}
+            <span style="color:var(--danger);font-weight:500">{{ r.days_overdue }} days</span>
+            {% else %}
+            <span style="color:var(--text-muted)">-</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {% if r.payment_status == 'Paid' %}badge-approved{% elif r.payment_status == 'Overdue' %}badge-overdue{% elif r.payment_status == 'Due Today' %}badge-pending{% else %}badge-cleared{% endif %}">
+              {{ r.payment_status }}
+            </span>
+          </td>
+          <td>
+            <span class="badge {% if r.risk_level == 'High' %}badge-rejected{% elif r.risk_level == 'Medium' %}badge-pending{% else %}badge-approved{% endif %}">
+              {{ r.risk_level }}
+            </span>
+          </td>
+          <td style="font-family:var(--font-mono);font-size:12.5px">{{ r.phone }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <div class="empty-title">No overdue accounts found</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const collSearch = document.getElementById('collSearch');
+if (collSearch) {
+  collSearch.addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#collectionTable tbody tr[data-search]').forEach(row => {
+      row.style.display = row.dataset.search.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+}
+</script>
+{% endblock %}

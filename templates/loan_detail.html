@@ -1,0 +1,625 @@
+{% extends "base.html" %}
+{% block title %}{{ loan.application_id }}{% endblock %}
+{% block nav_loans %}active{% endblock %}
+{% block nav_loans_group %}open{% endblock %}
+{% block nav_loans_list %}active{% endblock %}
+{% block breadcrumb_current %}{{ loan.application_id }}{% endblock %}
+
+{% block extra_style %}
+.detail-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+.section-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; }
+.section-card:last-child { margin-bottom: 0; }
+.section-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.section-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+.section-icon { width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--bg-subtle); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+.section-body { padding: 20px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.field-item {}
+.field-label { font-size: 11.5px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+.field-value { font-size: 14px; color: var(--text-primary); }
+.field-value.mono { font-family: var(--font-mono); font-size: 13px; }
+.field-value.highlight { font-weight: 600; color: var(--accent); font-size: 15px; }
+.field-full { grid-column: 1 / -1; }
+.divider-row { grid-column: 1 / -1; border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+.doc-item { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; }
+.doc-item:last-child { margin-bottom: 0; }
+.doc-left { display: flex; align-items: center; gap: 10px; }
+.doc-icon { width: 32px; height: 32px; background: var(--accent-light); border: 1px solid var(--accent-border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: var(--accent); flex-shrink: 0; }
+.doc-name { font-size: 13.5px; font-weight: 500; }
+.doc-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+.survey-bool { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.sticky-panel { position: sticky; top: calc(var(--topbar-h) + 20px); display: flex; flex-direction: column; gap: 16px; }
+.decision-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.decision-header { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.decision-title { font-size: 13.5px; font-weight: 600; }
+.decision-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.decision-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.info-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.info-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.info-row:last-child { border-bottom: none; }
+.info-label { color: var(--text-muted); }
+.info-value { font-weight: 500; }
+.status-banner { padding: 12px 18px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.timeline-item { display: flex; gap: 12px; font-size: 13px; }
+.timeline-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-mid); flex-shrink: 0; margin-top: 5px; }
+.timeline-dot.done { background: var(--success); }
+.timeline-dot.current { background: var(--accent); }
+.timeline-dot.rejected { background: var(--danger); }
+{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header" style="margin-bottom:20px">
+  <div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+      <a href="{% url 'loan_applications' %}" style="color:var(--text-muted);font-size:13px;text-decoration:none;display:flex;align-items:center;gap:4px">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M10 13L5 8l5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Loan Applications
+      </a>
+      <span style="color:var(--border-mid)">›</span>
+      <span style="font-size:13px;font-weight:500;font-family:var(--font-mono)">{{ loan.application_id }}</span>
+    </div>
+    <h1 class="page-title">Application Review</h1>
+    <p class="page-subtitle">Submitted {{ loan.created_at|date:"M j, Y" }} by {{ loan.customer.full_name }}</p>
+  </div>
+  <span class="badge
+    {% if loan.status == 'Pending' %}badge-pending
+    {% elif loan.status == 'Approved' %}badge-waiting
+    {% elif loan.status == 'Rejected' %}badge-rejected
+    {% elif loan.status == 'Active' %}badge-active
+    {% elif loan.status == 'Completed' %}badge-cleared
+    {% endif %}" style="font-size:13px;padding:6px 14px">
+    {{ loan.get_status_display }}
+  </span>
+</div>
+
+<div class="detail-grid">
+
+  <!-- ── LEFT COLUMN ──────────────────────────────────────── -->
+  <div>
+
+    <!-- 1. Customer Information -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="3" stroke="currentColor" stroke-width="1.3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          </div>
+          Customer Information
+        </div>
+        <span class="badge badge-inactive" style="font-size:11px">NIK: {{ loan.customer.customer_nik }}</span>
+      </div>
+      <div class="section-body">
+        <div class="field-grid">
+          <div class="field-item">
+            <div class="field-label">Full Name</div>
+            <div class="field-value">{{ loan.customer.full_name }}</div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Occupation</div>
+            <div class="field-value">{{ loan.customer.current_job|default:"—" }}</div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Phone</div>
+            <div class="field-value">{{ loan.customer.phone|default:"—" }}</div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Email</div>
+            <div class="field-value">{{ loan.customer.email|default:"—" }}</div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Bank Account</div>
+            <div class="field-value mono">
+              {% if loan.customer.bank %}{{ loan.customer.bank.name }} - {{ loan.customer.bank_account_number|default:"—" }}{% else %}—{% endif %}
+            </div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Customer Since</div>
+            <div class="field-value">{{ loan.customer.created_at|date:"M j, Y" }}</div>
+          </div>
+          <div class="field-item field-full">
+            <div class="field-label">Address</div>
+            <div class="field-value">{{ loan.customer.address|default:"—" }}</div>
+          </div>
+
+          <!-- Previous loans -->
+          {% if loan.customer.loans.count > 1 %}
+          <div class="field-item field-full" style="margin-top:4px">
+            <div class="field-label">Loan History</div>
+            <div style="margin-top:6px;display:flex;flex-direction:column;gap:6px">
+              {% for prev in loan.customer.loans.all %}
+              {% if prev.pk != loan.pk %}
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg-subtle);border-radius:var(--radius-sm);font-size:13px;border:1px solid var(--border)">
+                <span class="mono">{{ prev.application_id }}</span>
+                <span style="color:var(--text-secondary)">Rp {{ prev.loan_amount|floatformat:0 }}</span>
+                <span class="badge
+                  {% if prev.status == 'Active' %}badge-active
+                  {% elif prev.status == 'Completed' %}badge-cleared
+                  {% elif prev.status == 'Rejected' %}badge-rejected
+                  {% else %}badge-pending{% endif %}" style="font-size:11px">
+                  {{ prev.get_status_display }}
+                </span>
+              </div>
+              {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Loan Details -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2" y="1.5" width="12" height="13" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5 5.5h6M5 8h6M5 10.5h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          </div>
+          Loan Details
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="field-grid field-grid-3">
+          <div class="field-item">
+            <div class="field-label">Loan Type</div>
+            <div class="field-value">{{ loan.loan_type|default:"—" }}</div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Principal Amount</div>
+            <div class="field-value highlight">Rp {{ loan.loan_amount|floatformat:0 }}</div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Tenor</div>
+            <div class="field-value">{{ loan.tenor }} months</div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Interest Rate</div>
+            <div class="field-value">{{ loan.interest_rate }}% / month</div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Upfront Interest Deduction</div>
+            <div class="field-value">Rp {{ loan.discount_amount|floatformat:0 }}</div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Repayment Principal</div>
+            <div class="field-value" style="font-weight:600">Rp {{ loan.total_loan|floatformat:0 }}</div>
+          </div>
+        </div>
+
+        <!-- Estimated monthly installment -->
+        {% if loan.total_loan and loan.tenor %}
+        <div style="margin-top:16px;padding:14px 16px;background:var(--accent-light);border:1px solid var(--accent-border);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:12px;color:var(--accent);font-weight:500;margin-bottom:2px">Estimated Monthly Installment</div>
+            <div style="font-size:11.5px;color:var(--accent);opacity:0.7">Based on total loan ÷ tenor</div>
+          </div>
+          <div style="font-size:18px;font-weight:600;color:var(--accent)">
+            Rp {% widthratio loan.total_loan loan.tenor 1 %} / mo
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- 3. Survey Results -->
+    {% if survey %}
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 12V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v8l-3-2H3a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="1.3"/><path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          </div>
+          Field Survey Results
+        </div>
+        <div style="font-size:12px;color:var(--text-muted)">
+          Recorded {{ survey.created_at|date:"M j, Y" }}
+          {% if survey.created_by %} by {{ survey.created_by.get_full_name }}{% endif %}
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="field-grid">
+          <div class="field-item">
+            <div class="field-label">Estimated Monthly Income</div>
+            <div class="field-value" style="font-weight:600;color:var(--success)">
+              Rp {{ survey.income_estimation|floatformat:0|default:"—" }}
+            </div>
+          </div>
+          <div class="field-item">
+            <div class="field-label">Address Verified</div>
+            <div class="field-value">
+              {% if survey.address_verified %}
+              <span class="survey-bool">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--success)"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <span style="color:var(--success)">Verified</span>
+              </span>
+              {% else %}
+              <span class="survey-bool">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--danger)"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <span style="color:var(--danger)">Not Verified</span>
+              </span>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Income-to-installment ratio -->
+          {% if survey.income_estimation and loan.total_loan and loan.tenor %}
+          <div class="field-item field-full">
+            <div class="field-label">Repayment Capacity</div>
+            <div style="margin-top:6px">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px">
+                <span style="color:var(--text-secondary)">Monthly installment vs income</span>
+                <span style="font-weight:500">
+                  {% widthratio loan.total_loan loan.tenor 1 %} /
+                  Rp {{ survey.income_estimation|floatformat:0 }}
+                </span>
+              </div>
+              <div style="background:var(--bg-subtle);border-radius:20px;height:8px;overflow:hidden;border:1px solid var(--border)">
+                <div style="height:100%;border-radius:20px;background:var(--success);width:{% widthratio loan.total_loan survey.income_estimation 100 %}%"></div>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">
+                Lower ratio = better repayment capacity
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="field-item field-full">
+            <div class="field-label">Business Condition</div>
+            <div class="field-value" style="line-height:1.6;margin-top:2px">
+              {{ survey.business_condition|default:"No business condition recorded." }}
+            </div>
+          </div>
+
+          {% if survey.notes %}
+          <div class="field-item field-full">
+            <div class="field-label">Additional Notes</div>
+            <div style="padding:10px 14px;background:var(--warning-light);border:1px solid var(--warning-border);border-radius:var(--radius-sm);font-size:13.5px;line-height:1.6;margin-top:2px">
+              {{ survey.notes }}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 12V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v8l-3-2H3a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="1.3"/></svg>
+          </div>
+          Field Survey Results
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="empty-state" style="padding:30px">
+          <div class="empty-title">No survey data available</div>
+          <div class="empty-sub">Marketing has not submitted a field survey for this application</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- 4. Supporting Documents -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2" y="1" width="12" height="14" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5 5h6M5 7.5h6M5 10h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          </div>
+          Supporting Documents
+        </div>
+        <span style="font-size:12px;color:var(--text-muted)">{{ documents.count }} file{{ documents.count|pluralize }}</span>
+      </div>
+      <div class="section-body">
+        {% if documents %}
+          {% for doc in documents %}
+          <div class="doc-item">
+            <div class="doc-left">
+              <div class="doc-icon">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2" y="1" width="12" height="14" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5 5h6M5 7.5h6M5 10h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              </div>
+              <div>
+                <div class="doc-name">{{ doc.get_document_type_display }}</div>
+                <div class="doc-meta">Uploaded {{ doc.uploaded_at|date:"M j, Y H:i" }}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <a href="{{ doc.file_path.url }}" target="_blank" class="btn btn-sm btn-ghost">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M2 14h12M8 2v9M4 7l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                View
+              </a>
+              <a href="{{ doc.file_path.url }}" download class="btn btn-sm btn-ghost">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 13h10M8 2v8M5 7l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Download
+              </a>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state" style="padding:30px">
+            <div class="empty-title">No documents uploaded</div>
+            <div class="empty-sub">Marketing has not uploaded any supporting documents yet</div>
+          </div>
+        {% endif %}
+
+        <!-- Required document checklist -->
+        <div style="margin-top:16px;padding:14px;background:var(--bg-subtle);border-radius:var(--radius-md);border:1px solid var(--border)">
+          <div style="font-size:12px;font-weight:500;color:var(--text-secondary);margin-bottom:10px">Document Checklist</div>
+          {% for dtype, dlabel in doc_types %}
+          <div style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px">
+            {% if dtype in uploaded_types %}
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--success);flex-shrink:0"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span>{{ dlabel }}</span>
+            {% else %}
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--border-mid);flex-shrink:0"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/></svg>
+            <span style="color:var(--text-muted)">{{ dlabel }} <span style="font-size:11px">(missing)</span></span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Review History (if already decided) -->
+    {% if loan.approved_by %}
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="section-icon">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3l2 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          </div>
+          Review Decision
+        </div>
+        <div style="font-size:12px;color:var(--text-muted)">{{ loan.approved_date|date:"M j, Y H:i" }}</div>
+      </div>
+      <div class="section-body">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <div class="user-cell">
+            <div class="cell-avatar av-blue">{{ loan.approved_by.initials }}</div>
+            <div>
+              <div class="cell-name">{{ loan.approved_by.get_full_name }}</div>
+              <div class="cell-sub">{{ loan.approved_by.get_role_display }}</div>
+            </div>
+          </div>
+          <span class="badge
+            {% if loan.status == 'Approved' or loan.status == 'Active' or loan.status == 'Completed' %}badge-active
+            {% elif loan.status == 'Rejected' %}badge-rejected
+            {% endif %}" style="margin-left:auto">
+            {% if loan.status == 'Rejected' %}Rejected{% else %}Approved{% endif %}
+          </span>
+        </div>
+        {% if loan.review_notes %}
+        <div style="padding:12px 14px;background:var(--bg-subtle);border-radius:var(--radius-sm);border:1px solid var(--border);font-size:13.5px;line-height:1.6;color:var(--text-secondary)">
+          "{{ loan.review_notes }}"
+        </div>
+        {% else %}
+        <div style="font-size:13px;color:var(--text-muted)">No review notes were added.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- ── RIGHT COLUMN (sticky) ─────────────────────────────── -->
+  <div class="sticky-panel">
+
+    <!-- Decision Action Card -->
+    {% if loan.status == 'Pending' %}
+    <div class="decision-card">
+      <div class="decision-header">
+        <div class="decision-title">Make a Decision</div>
+        <div class="decision-sub">Review all information before deciding</div>
+      </div>
+      <div class="decision-body">
+        <!-- Readiness checklist -->
+        <div style="display:flex;flex-direction:column;gap:7px;padding:12px;background:var(--bg-subtle);border-radius:var(--radius-sm);border:1px solid var(--border)">
+          <div style="font-size:11.5px;font-weight:500;color:var(--text-secondary);margin-bottom:2px">Review Checklist</div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:12.5px">
+            {% if loan.customer.phone and loan.customer.address %}
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" style="color:var(--success)"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span>Customer data complete</span>
+            {% else %}
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" style="color:var(--warning)"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3M8 10v.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span style="color:var(--warning)">Customer data incomplete</span>
+            {% endif %}
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:12.5px">
+            {% if survey %}
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" style="color:var(--success)"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span>Survey submitted</span>
+            {% else %}
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" style="color:var(--warning)"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3M8 10v.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span style="color:var(--warning)">No survey data</span>
+            {% endif %}
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:12.5px">
+            {% if documents %}
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" style="color:var(--success)"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span>{{ documents.count }} document{{ documents.count|pluralize }} uploaded</span>
+            {% else %}
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" style="color:var(--danger)"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span style="color:var(--danger)">No documents</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Review Notes</label>
+          <textarea class="form-textarea" id="decision-notes" rows="3"
+            placeholder="Add notes or reason for your decision…"></textarea>
+        </div>
+
+        <button class="btn btn-success" style="width:100%;justify-content:center"
+          onclick="submitDecision({{ loan.pk }}, true)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Approve Application
+        </button>
+        <button class="btn btn-danger" style="width:100%;justify-content:center"
+          onclick="submitDecision({{ loan.pk }}, false)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Reject Application
+        </button>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- Status banner when already decided -->
+    <div class="decision-card">
+      <div class="decision-body">
+        {% if loan.status == 'Rejected' %}
+        <div class="status-banner" style="background:var(--danger-light);border:1px solid var(--danger-border);color:var(--danger)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          Application Rejected
+        </div>
+        {% elif loan.status == 'Approved' %}
+        <div class="status-banner" style="background:#F5F3FF;border:1px solid #DDD6FE;color:#7C3AED">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3l2 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          Awaiting Disbursement
+        </div>
+        {% elif loan.status == 'Active' %}
+        <div class="status-banner" style="background:var(--success-light);border:1px solid var(--success-border);color:var(--success)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          Active Loan
+        </div>
+        {% endif %}
+        <div style="font-size:13px;color:var(--text-muted);text-align:center">
+          This application has already been reviewed.
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Loan Summary card -->
+    <div class="info-card">
+      <div style="padding:12px 18px;border-bottom:1px solid var(--border)">
+        <div style="font-size:13px;font-weight:600">Loan Summary</div>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Application ID</span>
+        <span class="info-value mono" style="font-size:12.5px">{{ loan.application_id }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Principal</span>
+        <span class="info-value">Rp {{ loan.loan_amount|floatformat:0 }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Repayment Principal</span>
+        <span class="info-value" style="color:var(--accent)">Rp {{ loan.total_loan|floatformat:0 }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Tenor</span>
+        <span class="info-value">{{ loan.tenor }} months</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Interest Rate</span>
+        <span class="info-value">{{ loan.interest_rate }}%</span>
+      </div>
+      {% if survey and survey.income_estimation %}
+      <div class="info-row">
+        <span class="info-label">Est. Income</span>
+        <span class="info-value" style="color:var(--success)">Rp {{ survey.income_estimation|floatformat:0 }}</span>
+      </div>
+      {% endif %}
+      <div class="info-row">
+        <span class="info-label">Submitted</span>
+        <span class="info-value">{{ loan.created_at|date:"M j, Y" }}</span>
+      </div>
+    </div>
+
+    <!-- Application timeline -->
+    <div class="info-card">
+      <div style="padding:12px 18px;border-bottom:1px solid var(--border)">
+        <div style="font-size:13px;font-weight:600">Application Timeline</div>
+      </div>
+      <div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+        <div class="timeline-item">
+          <div class="timeline-dot done"></div>
+          <div>
+            <div style="font-size:13px;font-weight:500">Submitted</div>
+            <div style="font-size:12px;color:var(--text-muted)">{{ loan.created_at|date:"M j, Y" }}</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot {% if loan.status != 'Pending' %}{% if loan.status == 'Rejected' %}rejected{% else %}done{% endif %}{% else %}current{% endif %}"></div>
+          <div>
+            <div style="font-size:13px;font-weight:500">
+              {% if loan.status == 'Pending' %}Under Review
+              {% elif loan.status == 'Rejected' %}Rejected
+              {% else %}Approved
+              {% endif %}
+            </div>
+            {% if loan.approved_date %}
+            <div style="font-size:12px;color:var(--text-muted)">{{ loan.approved_date|date:"M j, Y" }}</div>
+            {% else %}
+            <div style="font-size:12px;color:var(--text-muted)">Pending</div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot {% if loan.status == 'Active' or loan.status == 'Completed' %}done{% endif %}"></div>
+          <div>
+            <div style="font-size:13px;font-weight:500;color:{% if loan.status == 'Active' or loan.status == 'Completed' %}var(--text-primary){% else %}var(--text-muted){% endif %}">Disbursed</div>
+            <div style="font-size:12px;color:var(--text-muted)">
+              {% if loan.disbursement %}{{ loan.disbursement.disbursement_date|date:"M j, Y" }}{% else %}—{% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot {% if loan.status == 'Completed' %}done{% endif %}"></div>
+          <div>
+            <div style="font-size:13px;font-weight:500;color:{% if loan.status == 'Completed' %}var(--text-primary){% else %}var(--text-muted){% endif %}">Completed</div>
+            <div style="font-size:12px;color:var(--text-muted)">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+function submitDecision(loanId, approve) {
+  const notes = document.getElementById('decision-notes').value.trim();
+  if (!approve && !notes) {
+    showToast('Please provide a reason for rejection.', 'warn');
+    document.getElementById('decision-notes').focus();
+    return;
+  }
+
+  // Disable buttons to prevent double submit
+  document.querySelectorAll('.decision-body button').forEach(b => { b.disabled = true; b.style.opacity = '0.6'; });
+
+  fetch(`/loans/${loanId}/decision/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    body: JSON.stringify({ approve, notes }),
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      showToast(data.message, 'ok');
+      setTimeout(() => location.reload(), 900);
+    } else {
+      showToast(data.error || 'Something went wrong', 'err');
+      document.querySelectorAll('.decision-body button').forEach(b => { b.disabled = false; b.style.opacity = '1'; });
+    }
+  })
+  .catch(() => {
+    showToast('Network error. Please try again.', 'err');
+    document.querySelectorAll('.decision-body button').forEach(b => { b.disabled = false; b.style.opacity = '1'; });
+  });
+}
+
+{% if messages %}{% for m in messages %}
+showToast("{{ m }}", "{% if m.tags == 'error' %}err{% elif m.tags == 'warning' %}warn{% else %}ok{% endif %}");
+{% endfor %}{% endif %}
+</script>
+{% endblock %}

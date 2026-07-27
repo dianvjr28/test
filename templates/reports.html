@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Reports{% endblock %}
+{% block nav_reports %}active{% endblock %}
+{% block nav_reports_group %}open{% endblock %}
+{% block nav_reports_main %}active{% endblock %}
+{% block breadcrumb_current %}Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Reports & Analytics</h1>
+    <p class="page-subtitle">Loan performance overview — {{ today|date:"F j, Y" }}</p>
+  </div>
+</div>
+
+<!-- Summary stats -->
+<div class="stats-grid stats-grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Total Customers</div>
+    <div class="stat-value">{{ total_customers }}</div>
+    <div class="stat-note">Registered customers</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Disbursed</div>
+    <div class="stat-value" style="font-size:18px;padding-top:4px">Rp {{ total_disbursed|floatformat:0|intcomma }}</div>
+    <div class="stat-note">Cumulative loan principal</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Loans</div>
+    <div class="stat-value" style="color:var(--success)">{{ status_summary.active }}</div>
+    <div class="stat-note">Currently running</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Completed</div>
+    <div class="stat-value" style="color:var(--accent)">{{ status_summary.completed }}</div>
+    <div class="stat-note">Fully repaid</div>
+  </div>
+</div>
+
+<!-- Status breakdown + Monthly chart side by side -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+  <!-- Status Breakdown -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Loan Status Breakdown</span></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+      {% with total=status_summary.pending|add:status_summary.approved|add:status_summary.active|add:status_summary.rejected|add:status_summary.completed %}
+      {% for label, val, color in statuses %}
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px">
+          <span>{{ label }}</span>
+          <span style="font-weight:500">{{ val }}</span>
+        </div>
+        <div style="background:var(--bg-subtle);border-radius:20px;height:8px;overflow:hidden">
+          <div style="height:100%;border-radius:20px;background:{{ color }};width:{% if total > 0 %}{% widthratio val total 100 %}%{% else %}0%{% endif %}"></div>
+        </div>
+      </div>
+      {% endfor %}
+      {% endwith %}
+    </div>
+  </div>
+
+  <!-- Monthly Applications -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Monthly Applications (Last 6 Months)</span></div>
+    <div class="card-body">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        {% for m in monthly_data %}
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:70px;font-size:12px;color:var(--text-muted)">{{ m.month }}</div>
+          <div style="flex:1;background:var(--bg-subtle);border-radius:20px;height:10px;overflow:hidden">
+            {% with max_count=monthly_max %}
+            <div style="height:100%;border-radius:20px;background:var(--accent);width:{% if max_count > 0 %}{% widthratio m.count max_count 100 %}%{% else %}0%{% endif %}"></div>
+            {% endwith %}
+          </div>
+          <div style="width:30px;text-align:right;font-size:13px;font-weight:500">{{ m.count }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

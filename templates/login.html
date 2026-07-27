@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Loan Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --font:      'DM Sans', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --bg-page:    #F5F5F3;
+      --bg-surface: #FFFFFF;
+      --bg-subtle:  #F0EFEB;
+      --bg-hover:   #EAEAE6;
+      --border:     #E2E1DC;
+      --border-mid: #C8C7C0;
+      --text-primary:   #1A1A18;
+      --text-secondary: #6B6B65;
+      --text-muted:     #9E9E96;
+      --accent:        #2563EB;
+      --accent-light:  #EFF4FF;
+      --accent-border: #BFCFFF;
+      --danger:        #DC2626;
+      --danger-light:  #FFF1F1;
+      --danger-border: #FECACA;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── LAYOUT: two columns on wide screens ────────────────── */
+    .login-wrap {
+      display: flex;
+      width: 100%;
+      max-width: 900px;
+      min-height: 520px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.10);
+    }
+
+    /* Left panel — branding */
+    .login-panel {
+      width: 340px;
+      flex-shrink: 0;
+      background: var(--text-primary);
+      padding: 48px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /*Empty function*/
+    /*.panel-top {}*/
+
+    .panel-logo {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 48px;
+    }
+    .logo-circle {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: var(--text-primary);
+      letter-spacing: 0.04em; flex-shrink: 0;
+    }
+    .logo-name {
+      font-size: 13px; font-weight: 600; color: #fff; line-height: 1.3;
+    }
+    .logo-sub {
+      font-size: 11px; color: rgba(255,255,255,0.45); line-height: 1.3;
+    }
+
+    .panel-headline {
+      font-size: 24px; font-weight: 600; color: #fff;
+      line-height: 1.35; letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+    .panel-sub {
+      font-size: 13px; color: rgba(255,255,255,0.50); line-height: 1.7;
+    }
+
+    .panel-bottom {
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .panel-feature {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12.5px; color: rgba(255,255,255,0.55);
+    }
+    .feature-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(255,255,255,0.25); flex-shrink: 0;
+    }
+
+    /* Right panel — form */
+    .login-form-panel {
+      flex: 1;
+      background: var(--bg-surface);
+      padding: 48px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .form-heading { font-size: 20px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.02em; margin-bottom: 6px; }
+    .form-subheading { font-size: 13px; color: var(--text-muted); margin-bottom: 32px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 18px; }
+
+    label {
+      font-size: 12px; font-weight: 500; color: var(--text-secondary);
+      display: block;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+    .input-wrap svg {
+      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); pointer-events: none;
+    }
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 9px 12px 9px 36px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font); font-size: 14px;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]::placeholder,
+    input[type="password"]::placeholder { color: var(--text-muted); }
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+    }
+
+    /* Password toggle */
+    .input-wrap .pw-toggle {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      cursor: pointer; color: var(--text-muted); background: none; border: none;
+      padding: 2px; display: flex; align-items: center;
+    }
+    .input-wrap .pw-toggle:hover { color: var(--text-secondary); }
+
+    .error-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--danger-light);
+      border: 1px solid var(--danger-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13px; color: var(--danger);
+      margin-bottom: 20px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 10px 16px;
+      background: var(--text-primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--font); font-size: 14px; font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 6px;
+    }
+    .submit-btn:hover  { background: #2a2a28; }
+    .submit-btn:active { transform: scale(0.99); }
+
+    .form-footer {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Responsive — stack on small screens */
+    @media (max-width: 680px) {
+      .login-wrap { flex-direction: column; max-width: 400px; border-radius: var(--radius-lg); }
+      .login-panel { width: 100%; padding: 32px 28px; min-height: unset; }
+      .panel-bottom { display: none; }
+      .login-form-panel { padding: 32px 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="login-wrap">
+
+  <!-- ── Left: branding panel ─────────────────────────────── -->
+  <div class="login-panel">
+    <div class="panel-top">
+
+      <div class="panel-logo">
+        <div class="logo-circle">LMS</div>
+        <div>
+          <div class="logo-name">Loan Management</div>
+          <div class="logo-sub">Administration Portal</div>
+        </div>
+      </div>
+
+      <div class="panel-headline">
+        Manage loans,<br>track repayments,<br>drive decisions.
+      </div>
+      <!--<div class="panel-sub">
+        A centralized platform for PT Anugrah Pabut Teknik to streamline loan operations end-to-end.
+      </div>-->
+
+    </div>
+
+    <!--<div class="panel-bottom">
+      <div class="panel-feature">
+        <span class="feature-dot"></span>
+        Role-based access control
+      </div>
+      <div class="panel-feature">
+        <span class="feature-dot"></span>
+        Automated installment schedules
+      </div>
+      <div class="panel-feature">
+        <span class="feature-dot"></span>
+        Real-time payment monitoring
+      </div>
+      <div class="panel-feature">
+        <span class="feature-dot"></span>
+        Weekly & monthly reports
+      </div>
+    </div>
+  -->
+  </div>
+
+  <!-- ── Right: login form ─────────────────────────────────── -->
+  <div class="login-form-panel">
+
+    <div class="form-heading">Sign in</div>
+    <div class="form-subheading">Enter your credentials to continue</div>
+
+    {% if error %}
+    <div class="error-box">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0">
+        <path d="M8 6v3M8 11v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M7.134 2.5L1.5 12.5h13L8.866 2.5a1 1 0 0 0-1.732 0z" stroke="currentColor" stroke-width="1.3"/>
+      </svg>
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="post" autocomplete="on">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="id_username">Username</label>
+        <div class="input-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="6" r="3" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M2 14c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          <input
+            type="text"
+            id="id_username"
+            name="username"
+            placeholder="e.g. andi.p"
+            autofocus
+            autocomplete="username"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="id_password">Password</label>
+        <div class="input-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <rect x="3" y="7" width="10" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          <input
+            type="password"
+            id="id_password"
+            name="password"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            required
+          />
+          <button type="button" class="pw-toggle" onclick="togglePw()" title="Show/hide password">
+            <svg id="pw-eye" width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" stroke-width="1.3"/>
+              <circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="submit-btn">
+        Sign in
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </form>
+
+    <div class="form-footer">
+      PT Anugrah Pabut Teknik <!--&nbsp;·&nbsp; LMS v1.0-->
+    </div>
+
+  </div>
+</div>
+
+<script>
+function togglePw() {
+  const input = document.getElementById('id_password');
+  input.type = input.type === 'password' ? 'text' : 'password';
+}
+</script>
+
+</body>
+</html>
